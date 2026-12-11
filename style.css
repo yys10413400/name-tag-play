@@ -250,7 +250,7 @@ dialog::backdrop { background: rgb(29 27 26 / .72); }
 @keyframes flip { from { transform: perspective(900px) rotateY(80deg); } }
 /* 놀이터와 교실: 땅은 화면 끝까지 이어지고, 친구들은 종이 인형처럼 까딱까딱해요 */
 #stage > .play, .zoom { overflow: hidden; }
-.play .place, .zoom .place, .doors .place { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.play .place, .zoom .place, .doors .place, .tug .place { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .kid text { font-family: var(--font); stroke: var(--ink); stroke-width: .3; fill: var(--ink); text-anchor: middle; }
 .kid[role] { cursor: pointer; outline: none; }
 .kid[role]:hover .wob, .kid[role]:focus-visible .wob { animation: none; transform: scale(1.14); }
@@ -295,27 +295,20 @@ dialog::backdrop { background: rgb(29 27 26 / .72); }
 .pair .tag { flex: 1; min-width: 0; }
 .pair p { margin-top: 8px; font-size: 26px; text-align: center; }
 
-.tug { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 20px 28px 48px; }
-#cd { position: absolute; z-index: 3; left: 50%; top: 50%; width: 1.5em; padding: .2em 0; translate: -50% -50%; background: #fff; clip-path: var(--cut-b); text-align: center; font-size: min(30vh, 20vw); line-height: 1; color: var(--ink); }
-.heads { display: flex; justify-content: space-between; }
+/* 줄다리기: 운동장에서 몸을 뒤로 눕혀 당겨요 */
+.tug { overflow: hidden; }
+#cd { position: absolute; z-index: 3; left: 50%; top: 38%; width: 1.5em; padding: .2em 0; translate: -50% -50%; background: #fff; clip-path: var(--cut-b); text-align: center; font-size: min(22vh, 16vw); line-height: 1; color: var(--ink); }
+.heads { position: absolute; inset: 20px 28px auto; display: flex; justify-content: space-between; }
 .heads > div { padding: 12px 28px; clip-path: var(--cut-a); }
 .heads h2 { font-size: clamp(34px, 3vw, 50px); line-height: 1.1; }
 .heads .t0 { background: var(--blue); color: #fff; }
 .heads .t1 { background: #fff; text-align: right; }
-.field { position: relative; display: grid; align-items: center; margin: 0 -28px; overflow: hidden; }
-.mid { position: absolute; left: calc(50% - 10px); top: 4%; bottom: 4%; width: 20px; background: var(--midline) center / 100% 100% no-repeat; opacity: .8; }
-#rope { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; transition: transform .2s linear; }
-#rope::before { content: ''; position: absolute; left: -50%; right: -50%; top: calc(50% - 13px); height: 26px; background: var(--rope) center / auto 100% repeat-x; }
-.knot { position: relative; z-index: 2; height: 116px; background: #E4472F; clip-path: polygon(8% 0, 100% 3%, 90% 52%, 100% 100%, 46% 88%, 0 98%, 10% 50%); }
-.pullers { position: relative; display: flex; padding: 0 2.5vw; }
-.pullers.t0 { flex-direction: row-reverse; }
-.pl { width: clamp(40px, 8.4vw, 170px); flex: 0 1 auto; min-width: 0; margin: 0 -1.75vw; transform: translateY(-51%); }
-.pl:nth-child(even) { transform: translateY(51%); }
-.pullers .dot { border-width: 5px; }
-.t0 .dot { border-color: var(--blue); }
-.t1 .dot { border-color: #fff; --lean: 9deg; }
-.tug.on .dot { animation: heave .45s infinite alternate ease-in-out; animation-delay: calc(var(--i) * -70ms); }
-@keyframes heave { to { transform: rotate(var(--lean, -9deg)); } }
+#rope { transition: transform .25s linear; }
+.heave { transform-origin: 0 116px; }
+.tug.on .heave { animation: heave .42s infinite alternate ease-in-out; animation-delay: calc(var(--i) * -26ms); }
+@keyframes heave { from { transform: rotate(3deg); } to { transform: rotate(-9deg); } }
+.hop { animation: hop .32s infinite alternate ease-out; animation-delay: calc(var(--i) * -90ms); }
+@keyframes hop { to { transform: translateY(-20px); } }
 
 
 @media (max-width: 900px) {
@@ -361,5 +354,5 @@ dialog::backdrop { background: rgb(29 27 26 / .72); }
   #stage { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pin.drop, .mini, .reveal, .wob, .tug.on .dot { animation: none; }
+  .pin.drop, .mini, .reveal, .wob, .tug.on .heave, .hop { animation: none; }
 }

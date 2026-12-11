@@ -195,6 +195,4 @@ const doodleHTML = name => Object.hasOwn(DOODLES, name) ? `<img class="doodle" s
   const wavy = (W, y, a, n) => { let d = `M6 ${y}`; for (let i = 1; i <= n; i++) { const j = Math.sin(i * 12.9) ; d += `L${(6 + (W - 12) * (i + j * .28) / n).toFixed(1)} ${(y + (i % 2 ? -a : a) * (.75 + j * .45)).toFixed(1)}`; }; return d; };
   const set = (n, u) => document.documentElement.style.setProperty(n, `url(${u})`);
   set('--time', Crayon.art('time', 1200, 30, [['선', '#E4472F', 11, wavy(1200, 15, 7, 64)]], 1.5));
-  set('--rope', Crayon.art('rope', 900, 26, [['선', '#C08A4B', 18, 'M-20 13L920 13'], ['선', '#7A4A2B', 5, Array.from({ length: 38 }, (_, i) => `M${i * 24} 20L${i * 24 + 12} 6`).join('')]], 1.5));
-  set('--midline', Crayon.art('midline', 20, 300, [['선', K, 8, 'M10 8C7 90 13 190 9 292']]));
 }

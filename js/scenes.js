@@ -38,6 +38,23 @@ const PLACES = (() => {
     blob(PINK, 640, 548, 232, 46, 17), L(R, 6, 'M440 550C500 586 780 586 842 548'),
   ];
 
+  // 운동회 날 운동장. 가운데 하얀 줄에서 매듭이 양쪽 줄까지 끌려가면 이겨요
+  const flags = [R, Y, '#fff', B, PINK, G], sag = x => 92 + 70 * (1 - Math.abs(x % 650 - 325) / 325) ** .8;
+  const field = [
+    blob(Y, 868, 56, 42), P(W, 'M250 208L268 172L310 162L344 180L384 172L408 208L328 218Z'), P(W, 'M930 232L948 202L990 198L1016 220L1040 232L990 242Z'),
+    // 학교
+    box('#F6E3BF', 420, 222, 460, 150), P(R, 'M400 232L428 196L872 194L902 230Z'), box('#F6E3BF', 586, 160, 128, 214), P(R, 'M570 168L650 112L732 166Z'),
+    ...[440, 490, 540, 728, 778, 828].flatMap(x => [box('#6F9BEA', x, 246, 36, 34, 2), box('#6F9BEA', x, 300, 36, 34, 2)]),
+    blob(W, 650, 204, 26), L(K, 5, 'M650 190L650 205L662 210'), box('#8A5A36', 622, 296, 56, 80),
+    // 나무
+    ...[[84, 300, 92, 86], [236, 322, 62, 58], [1068, 322, 62, 58], [1222, 298, 96, 90]].flatMap(([x, y, rx, ry]) => [box('#8A5A36', x - 12, y + 40, 24, 70), blob('#3F9A55', x, y, rx, ry, 13), L(G, 7, `M${x - 34} ${y - 14}C${x - 26} ${y - 30} ${x - 8} ${y - 30} ${x} ${y - 16}M${x + 12} ${y + 22}C${x + 20} ${y + 8} ${x + 36} ${y + 8} ${x + 42} ${y + 22}`)]),
+    // 만국기
+    L(K, 4, 'M0 92C120 190 530 190 650 92C770 190 1180 190 1300 92'),
+    ...Array.from({ length: 22 }, (_, i) => { const x = 34 + i * 58.6, y = sag(x) - 2; return P(flags[i % 6], `M${x - 18} ${y}L${x + 18} ${y + 2}L${x + 1} ${y + 40}Z`); }),
+    P('#8CC66B', 'M0 366L300 360L700 368L1300 360L1300 420L0 420Z'), P('#EBCB96', 'M0 392L400 384L900 394L1300 386L1300 672L0 672Z'),
+    L('#fff', 8, 'M650 400L650 634'), L('#fff', 6, 'M545 404L532 630M755 404L768 630'), L('#D3AC70', 5, 'M60 600C90 592 110 604 140 596M1120 612C1150 602 1180 614 1210 604M300 620C320 614 340 622 360 616'),
+  ];
+
   // 몸: 목이 (100,106), 얼굴은 나중에 그 위에 붙어요. [팔 둘, 다리 둘, 앞에 놓이는 것]
   const POSE = {
     stand: [['M86 118L62 152', 'M114 118L138 150'], ['M90 158L88 204', 'M110 158L112 204']],
@@ -49,6 +66,9 @@ const PLACES = (() => {
     ride: [['M86 118L112 142', 'M114 118L138 140'], ['M90 156L118 172L108 202', 'M108 156L138 168L134 200']],
     slide: [['M86 118L48 88', 'M114 118L152 86'], ['M90 156L146 166', 'M106 158L162 178']],
     squat: [['M86 120L68 162', 'M114 120L134 162'], ['M88 158L60 176L78 200', 'M112 158L140 176L122 200']],
+    // 줄 당기기: 몸을 뒤로 눕힌 채로 손이 줄에 닿는 자리예요. 뒷줄은 줄을 허리에서, 앞줄은 어깨에서 잡아요
+    pullB: [['M88 122L148 172', 'M114 122L165 178'], ['M90 158L98 182L82 204', 'M110 158L132 180L152 200']],
+    pullF: [['M90 118L198 78', 'M114 122L217 70'], ['M90 158L98 182L82 204', 'M110 158L132 180L152 200']],
     write: [['M86 118L62 150', 'M114 118L154 88'], ['M90 158L88 204', 'M110 158L112 204']],
     read: [['M86 118L78 148', 'M114 118L122 148'], ['M88 160L54 182L104 190', 'M112 160L146 182L96 192'], [P(W, 'M66 138L100 146L134 137L135 168L100 176L65 169Z'), L(K, 4, 'M100 147L100 174')]],
     desk: [['M86 118L64 152', 'M114 118L136 152'], [], [P(WOOD, 'M26 154L172 151L178 168L22 171Z'), L('#8A5A36', 10, 'M40 172L36 210M160 170L165 210'), P(W, 'M74 146L124 144L130 154L70 156Z')]],
@@ -56,7 +76,7 @@ const PLACES = (() => {
   const PANTS = ['#2F4B7C', '#57534F', '#8A3F2B', '#2B6E55'];
   const body = (pose, shirt, n) => {
     const [arms, legs, front = []] = POSE[pose], end = d => d.match(/(-?\d+) (-?\d+)$/).slice(1).map(Number), dot = (c, w, [x, y]) => L(c, w, `M${x} ${y}l.1 0`);
-    return Crayon.art(`몸${pose}${shirt}${n}`, 200, 220, [
+    return Crayon.art(`몸${pose}${shirt}${n}`, pose.startsWith('pull') ? 240 : 200, 220, [
       ...legs.flatMap(d => [L(PANTS[n], 17, d), dot(K, 19, end(d))]), L('#F2C49B', 16, 'M100 92L100 110'),
       P(shirt, 'M78 108L100 104L122 107L126 160L102 164L74 161Z'), ...arms.flatMap(d => [L(shirt, 14, d), dot('#F2C49B', 15, end(d))]), ...front], 2);
   };
@@ -88,6 +108,24 @@ const PLACES = (() => {
     }).join('');
     return `<svg class="place" viewBox="${view ? view.join(' ') : `0 0 1300 ${H}`}" preserveAspectRatio="xMidYMax meet"><rect x="-3000" y="${352 * ky}" width="7300" height="3000" fill="${ground}"/><image href="${Crayon.art('곳' + kind, 1300, 672, art)}" width="1300" height="${672 * ky}" preserveAspectRatio="none"/>${kids}${names}</svg>`;
   }
+  // 줄다리기: teams는 [청군, 백군], won은 이긴 팀(-1이면 비김)
+  function tug(teams, { tall = 1, won = null } = {}) {
+    const ky = Math.max(1, Math.min(1.45, tall)), LEAN = 15;
+    const kids = teams.flatMap((ps, t) => {
+      const gap = Math.min(112, 440 / Math.max(1, ps.length - 1)), k = Math.max(.62, Math.min(1.3, gap / 50));
+      return ps.map((p, i) => {
+        const front = i % 2, dir = t ? -1 : 1, x = 650 - dir * (76 + 20 * k + i * gap), y = 440 * ky + (front ? 22 : -78) * k;
+        const pose = won === null ? front ? 'pullF' : 'pullB' : won === t ? 'cheer' : won < 0 ? 'stand' : 'slide', lean = won === null ? LEAN : 0;
+        // 같은 줄에서는 몸을 모두 그린 다음 얼굴을 올려서, 옆 친구 팔이 얼굴을 가리지 않아요
+        const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(dir * k).toFixed(3)} ${k.toFixed(3)}) rotate(${-lean} 0 116)"><g class="heave${won === t ? ' hop' : ''}" style="--i:${i}">${inner}</g></g>`;
+        return { z: front * 2, html: g(`<image href="${body(pose, t ? '#FFFFFF' : B, i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${(won === null ? 240 : 200) * S}" height="${220 * S}"/>`), face: g(`<image href="${Crayon.cutout(p.draw)}" x="-62" y="-71" width="124" height="124" transform="scale(${dir} 1) rotate(${dir * lean * .6} 0 -9)"/>`) };
+      });
+    }).flatMap(o => [o, { z: o.z + 1, html: o.face }]).sort((a, b) => a.z - b.z).map(o => o.html).join('');
+    const rope = Crayon.art('긴줄', 1000, 26, [L('#C08A4B', 18, 'M-20 13L1020 13'), L('#7A4A2B', 5, Array.from({ length: 41 }, (_, i) => `M${i * 25 - 6} 20L${i * 25 + 6} 6`).join(''))], 2);
+    const knot = Crayon.art('매듭', 60, 110, [P(R, 'M14 6L48 4L44 34L54 100L33 84L10 104L18 34Z'), L('#A82A17', 5, 'M17 34L45 32')], 2);
+    return `<svg class="place" viewBox="0 0 1300 ${640 * ky}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="운동장에서 줄다리기하는 친구들"><rect x="-3000" y="${400 * ky}" width="7300" height="3000" fill="#EBCB96"/><image href="${Crayon.art('곳운동장', 1300, 672, field)}" width="1300" height="${672 * ky}" preserveAspectRatio="none"/>
+      <g id="rope">${[-1000, 0, 1000, 2000].map(x => `<image href="${rope}" x="${x - 350}" y="${440 * ky - 13}" width="1001" height="26"/>`).join('')}${kids}<image href="${knot}" x="620" y="${440 * ky - 26}" width="60" height="110"/></g></svg>`;
+  }
   const near = (kind, i) => { const [x, y] = places[kind].spots[i]; return [x - 118, y - 92, 236, 236]; };
-  return { draw, near, name: kind => places[kind].name, size: kind => places[kind].spots.length };
+  return { draw, near, tug, name: kind => places[kind].name, size: kind => places[kind].spots.length };
 })();

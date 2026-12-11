@@ -455,16 +455,16 @@ GAMES.pull = () => {
       for (const p of here()) if (!team.has(p)) { team.set(p, members(0).length > members(1).length ? 1 : 0); added = true; }
       if (added && $('#go')) ready();
     },
+    resize() { if ($('#go')) ready(); },
   };
-  const rope = () => { const e = $('#rope'); if (e) e.style.transform = `translateX(${pos * .16}%)`; };
+  const rope = () => { const e = $('#rope'); if (e) e.style.transform = `translateX(${pos * 1.08}px)`; };
   function split() { team = new Map(); wins[0] = wins[1] = 0; shuffle(here()).forEach((p, i) => team.set(p, i % 2)); }
-  const pullers = t => `<div class="pullers t${t}">${members(t).map((p, i) => `<span class="pl" style="--i:${i}">${faceHTML(p)}</span>`).join('')}</div>`;
-  const field = () => `<div class="field"><i class="mid"></i><div id="rope">${pullers(0)}<i class="knot"></i>${pullers(1)}</div></div>`;
+  const field = won => { const s = $('#stage'); return PLACES.tug([members(0), members(1)], { won, tall: s.clientHeight / s.clientWidth * 1300 / 640 }); };
   const heads = () => `<div class="heads">${[0, 1].map(t => `<div class="t${t}"><h2>${name(t)}</h2><p>${members(t).length}명, ${wins[t]}번 이김</p></div>`).join('')}</div>`;
   function ready() {
     timers.forEach(clearTimeout); go = false; pos = 0; total = 0; last = new Map(); r = ++R;
     players.forEach(p => setView(p, team.has(p) ? { v: 'pull', team: team.get(p), r } : { v: 'wait' }));
-    stage(`<div class="tug">${heads()}${field()}</div>`, '<h2>줄다리기</h2><p>왼쪽, 오른쪽을 번갈아 눌러 당겨요</p><button class="btn go" id="go">시작</button><button class="btn plain" id="re">팀 다시 나누기</button>');
+    stage(`<div class="tug">${field()}${heads()}</div>`, '<h2>줄다리기</h2><p>왼쪽, 오른쪽을 번갈아 눌러 당겨요</p><button class="btn go" id="go">시작</button><button class="btn plain" id="re">팀 다시 나누기</button>');
     btn('#go', () => {
       $('#ctl').innerHTML = '<h2>준비</h2>'; $('.tug').insertAdjacentHTML('beforeend', '<p id="cd" role="status">3</p>'); S.tick();
       timers = [2, 1].map((n, i) => setTimeout(() => { $('#cd').textContent = n; S.tick(); }, 1000 * (i + 1)));
@@ -485,7 +485,7 @@ GAMES.pull = () => {
     const w = Math.abs(pos) < 1 ? -1 : pos > 0 ? 1 : 0; if (w >= 0) wins[w]++;
     players.forEach(p => setView(p, !team.has(p) ? { v: 'wait' } : w < 0 ? { v: 'say', title: '비겼어요', sub: '두 팀 모두 힘이 세요' }
       : team.get(p) === w ? { v: 'say', ok: true, title: '이겼어요', sub: '상대 팀에게 박수를 보내요' } : { v: 'say', title: '아쉬워요', sub: '잘 당겼어요. 한 판 더 해 봐요' }));
-    $('.tug').classList.remove('on'); $('.heads').outerHTML = heads();
+    $('.tug').classList.remove('on'); $('.heads').outerHTML = heads(); $('.tug .place').outerHTML = field(w); pos *= .35; rope();
     $('#ctl').innerHTML = `<h2>${w < 0 ? '비겼어요' : name(w) + ' 승리'}</h2><p>모두 합쳐 ${total}번 당겼어요</p><button class="btn go" id="ag">한 판 더</button><button class="btn plain" id="re">팀 다시 나누기</button>`;
     btn('#ag', ready); btn('#re', () => { split(); ready(); });
   }
