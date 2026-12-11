@@ -42,7 +42,7 @@ const frameOf = d => d.length ? FRAMES.findIndex(f => f.s.length === d[0].length
 const svgDraw = (d, size) => `<img src="${Crayon.drawing(d, size)}" alt="">`;
 // 이름표. back=true면 뒤집힌 모습(누군지 안 보임)
 function tagHTML(p, back, size) {
-  const fs = p.name.length <= 3 ? 26 : p.name.length === 4 ? 23 : p.name.length === 5 ? 20 : 16;
+  const fs = p.name.length <= 3 ? 20 : p.name.length === 4 ? 19 : p.name.length === 5 ? 17 : 14;
   return `<span class="tag${back ? ' back' : ''} c${(p.color + p.name.length) % 3}" style="--felt:${FELT[p.color]}"><span class="tag-in">` +
     (back ? `<img class="tag-q" src="${Crayon.art('q', 100, 150, [['선', '#1D1B1A', 15, 'M20 44C22 4 84 6 82 46C80 72 50 72 50 102'], ['선', '#1D1B1A', 19, 'M50 134l1 1']])}" alt="">`
       : `<span class="face">${svgDraw(p.draw, size)}</span><span class="tag-name" style="font-size:${fs}cqw">${esc(p.name)}</span>`) + '</span></span>';

@@ -65,11 +65,11 @@ const PLACES = (() => {
   // [얼굴 x, y, 자세, 뒤집기] 앞에 적은 자리부터 채워요
   const places = {
     yard: { name: '놀이터', art: yard, ground: '#8CC66B', spots: [
-      [575, 215, 'swing'], [545, 460, 'ride'], [780, 400, 'ride', 1], [312, 248, 'slide'], [936, 440, 'kick'], [118, 436, 'squat'], [965, 254, 'hang'], [1112, 432, 'cheer'], [715, 215, 'swing'], [165, 146, 'cheer'],
-      [400, 462, 'run', 1], [262, 446, 'squat'], [892, 130, 'swing'], [1200, 330, 'read'], [660, 335, 'run'], [44, 310, 'stand'], [1232, 462, 'run', 1], [458, 330, 'cheer'], [1050, 318, 'stand'], [826, 318, 'run', 1]] },
+      [575, 215, 'swing'], [545, 460, 'ride'], [780, 400, 'ride', 1], [312, 248, 'slide'], [936, 440, 'kick'], [118, 436, 'squat'], [965, 254, 'hang'], [1104, 446, 'cheer'], [715, 215, 'swing'], [165, 146, 'cheer'],
+      [400, 462, 'run', 1], [262, 446, 'squat'], [892, 130, 'swing'], [1200, 304, 'read'], [660, 335, 'run'], [72, 310, 'stand'], [1228, 468, 'run', 1], [458, 330, 'cheer'], [1050, 318, 'stand'], [872, 290, 'run', 1]] },
     room: { name: '교실', art: room, ground: '#E8BE85', spots: [
-      [452, 226, 'write'], [620, 440, 'read'], [340, 345, 'desk'], [960, 350, 'desk'], [786, 230, 'cheer'], [150, 440, 'desk'], [1150, 440, 'desk'], [704, 322, 'run'], [500, 428, 'read'], [742, 428, 'squat'],
-      [1096, 262, 'write', 1], [170, 250, 'stand'], [530, 320, 'run', 1], [325, 455, 'desk'], [965, 455, 'desk'], [620, 222, 'stand'], [1186, 236, 'cheer'], [60, 320, 'stand'], [856, 440, 'run'], [1250, 352, 'stand']] },
+      [440, 208, 'write'], [618, 462, 'read'], [362, 316, 'desk'], [930, 300, 'desk'], [796, 208, 'cheer'], [150, 440, 'desk'], [1122, 466, 'desk'], [708, 300, 'run'], [490, 454, 'read'], [746, 454, 'squat'],
+      [1096, 262, 'write', 1], [170, 250, 'stand'], [528, 300, 'run', 1], [312, 468, 'desk'], [1000, 458, 'desk'], [618, 204, 'stand'], [1196, 212, 'cheer'], [72, 320, 'stand'], [866, 440, 'run'], [1228, 380, 'stand']] },
   };
   const S = .85;
   // cast: [{p, i(자리)}]. look(p)이 이름표를 보일지, only는 혼자만 보일 친구
@@ -77,15 +77,15 @@ const PLACES = (() => {
     const { art, ground, spots } = places[kind];
     let names = ''; // 이름은 모두 그린 다음 맨 위에 올려요
     const kids = cast.filter(c => !only || c.p === only).sort((a, b) => spots[a.i][1] - spots[b.i][1]).map(({ p, i }) => {
-      const [x, y, pose, flip] = spots[i], known = named(p), fs = p.name.length > 4 ? 25 : 34, w = p.name.length * fs * .8 + 22;
-      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y})"><path d="M${-w / 2} 50L0 47L${w / 2} 50L${w / 2 - 2} 84L${-w / 2 + 3} 86Z" fill="#fff"/><text y="${fs > 25 ? 79 : 76}" font-size="${fs}">${esc(p.name)}</text></g>`;
+      const [x, y, pose, flip] = spots[i], known = named(p), fs = p.name.length > 4 ? 21 : 27, w = p.name.length * fs * .8 + 16;
+      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y})"><path d="M${-w / 2} 57L0 55L${w / 2} 57L${w / 2 - 2} 84L${-w / 2 + 3} 85Z" fill="#fff"/><text y="${fs > 21 ? 79 : 77}" font-size="${fs}">${esc(p.name)}</text></g>`;
       return `<g class="kid${known ? ' known' : ''}" data-k="${esc(p.id)}" ${only || known ? '' : `role="button" tabindex="0" aria-label="${places[kind].name}에서 노는 친구 ${i + 1}"`} transform="translate(${x} ${y})"><g class="wob" style="animation-delay:${-(i % 5) * .23}s">
         <image href="${body(pose, MIX[(i * 3 + 1) % 8], i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${200 * S}" height="${220 * S}"${flip ? ' transform="scale(-1 1)"' : ''}/>
-        <image href="${Crayon.cutout(p.draw)}" x="-56" y="-60" width="112" height="112"/></g>
+        <image href="${Crayon.cutout(p.draw)}" x="-65" y="-74" width="130" height="130"/></g>
         ${known ? '' : '<circle r="62" cy="4" fill="transparent"/>'}</g>`;
     }).join('');
-    return `<svg class="place" viewBox="${view ? view.join(' ') : '0 0 1300 672'}" preserveAspectRatio="xMidYMax ${view ? 'slice' : 'meet'}"><rect x="-3000" y="352" width="7300" height="3000" fill="${ground}"/><image href="${Crayon.art('곳' + kind, 1300, 672, art)}" width="1300" height="672"/>${kids}${names}</svg>`;
+    return `<svg class="place" viewBox="${view ? view.join(' ') : '0 0 1300 640'}" preserveAspectRatio="xMidYMax ${view ? 'slice' : 'meet'}"><rect x="-3000" y="352" width="7300" height="3000" fill="${ground}"/><image href="${Crayon.art('곳' + kind, 1300, 672, art)}" width="1300" height="672"/>${kids}${names}</svg>`;
   }
-  const near = (kind, i) => { const [x, y] = places[kind].spots[i]; return [x - 118, y - 82, 236, 236]; };
+  const near = (kind, i) => { const [x, y] = places[kind].spots[i]; return [x - 118, y - 92, 236, 236]; };
   return { draw, near, size: kind => places[kind].spots.length };
 })();

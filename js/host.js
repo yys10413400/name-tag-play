@@ -190,7 +190,7 @@ function notEnough(title) {
   btn('#gb', () => startGame('board')); btn('#tb', toggleBots);
 }
 // n개의 이름표가 상자 안에 가장 크게 들어가는 [칸 수, 너비]
-function bestCols(n, w, h, gap = 14, ratio = 1.28) {
+function bestCols(n, w, h, gap = 14, ratio = 1.22) {
   let best = 1, bw = 0;
   for (let c = 1; c <= n; c++) {
     const r = Math.ceil(n / c), tw = Math.min((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r / ratio);
@@ -328,8 +328,7 @@ GAMES.quiz = () => {
           : { v: 'say', title: T.name, sub: '정답은 이 친구였어요. 이제 얼굴을 기억해요' }));
     found.add(T); if (place) gather();
     const more = place ? cast.some(c => !found.has(c.p)) : queue.slice(i + 1).some(p => players.includes(p));
-    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2 class="huge nm">${esc(T.name)}</h2>
-      <p class="lead">${right.length ? `${right.length}명이 알아봤어요` : '아무도 몰랐어요. 자기소개를 부탁해 볼까요?'}</p>
+    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2>${right.length ? `${right.length}명이 알아봤어요` : '아무도 몰랐어요. 자기소개를 부탁해 볼까요?'}</h2>
       <div class="faces">${right.map(p => `<span class="who">${p.shown ? faceHTML(p) : ''}${esc(p.name)}</span>`).join('')}</div>
       <button class="btn go big" id="nx">${place ? more ? '다른 친구 찾기' : '모두 보기' : more ? '다음 그림' : '결과 보기'}</button></div></div>`);
     btn('#nx', place ? scene : next); $('#nx').focus({ focusVisible: false });
