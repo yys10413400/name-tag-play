@@ -72,20 +72,22 @@ const PLACES = (() => {
       [1096, 262, 'write', 1], [170, 250, 'stand'], [528, 300, 'run', 1], [312, 468, 'desk'], [1000, 458, 'desk'], [618, 204, 'stand'], [1196, 212, 'cheer'], [72, 320, 'stand'], [866, 440, 'run'], [1228, 380, 'stand']] },
   };
   const S = .85;
-  // cast: [{p, i(자리)}]. look(p)이 이름표를 보일지, only는 혼자만 보일 친구
-  function draw(kind, cast, { named = () => false, only, view } = {}) {
+  // cast: [{p, i(자리)}]. named(p)는 이름표를 보일지, only는 혼자만 보일 친구('all'이면 모두 보이지만 누를 수는 없어요)
+  // tall: 화면이 위아래로 길면 장면을 그만큼 늘리고 친구들도 키워요. 발과 엉덩이가 닿는 곳은 그대로 맞아요
+  function draw(kind, cast, { named = () => false, only, view, tall = 1 } = {}) {
+    const ky = Math.max(1, Math.min(1.45, tall)), z = 1 + (ky - 1) * .6, H = 640 * ky;
     const { art, ground, spots } = places[kind];
     let names = ''; // 이름은 모두 그린 다음 맨 위에 올려요
-    const kids = cast.filter(c => !only || c.p === only).sort((a, b) => spots[a.i][1] - spots[b.i][1]).map(({ p, i }) => {
-      const [x, y, pose, flip] = spots[i], known = named(p), fs = p.name.length > 4 ? 21 : 27, w = p.name.length * fs * .8 + 16;
-      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y})"><path d="M${-w / 2} 57L0 55L${w / 2} 57L${w / 2 - 2} 84L${-w / 2 + 3} 85Z" fill="#fff"/><text y="${fs > 21 ? 79 : 77}" font-size="${fs}">${esc(p.name)}</text></g>`;
-      return `<g class="kid${known ? ' known' : ''}" data-k="${esc(p.id)}" ${only || known ? '' : `role="button" tabindex="0" aria-label="${places[kind].name}에서 노는 친구 ${i + 1}"`} transform="translate(${x} ${y})"><g class="wob" style="animation-delay:${-(i % 5) * .23}s">
+    const kids = cast.filter(c => !only || only === 'all' || c.p === only).sort((a, b) => spots[a.i][1] - spots[b.i][1]).map(({ p, i }) => {
+      const [x, y0, pose, flip] = spots[i], y = Math.round(y0 * ky + 70 * (ky - z)), known = named(p), fs = p.name.length > 4 ? 21 : 27, w = p.name.length * fs * .8 + 16;
+      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y}) scale(${z})"><path d="M${-w / 2} 57L0 55L${w / 2} 57L${w / 2 - 2} 84L${-w / 2 + 3} 85Z" fill="#fff"/><text y="${fs > 21 ? 79 : 77}" font-size="${fs}">${esc(p.name)}</text></g>`;
+      return `<g class="kid${known ? ' known' : ''}" data-k="${esc(p.id)}" ${only || known ? '' : `role="button" tabindex="0" aria-label="${places[kind].name}에서 노는 친구 ${i + 1}"`} transform="translate(${x} ${y}) scale(${z})"><g class="wob" style="animation-delay:${-(i % 5) * .23}s">
         <image href="${body(pose, MIX[(i * 3 + 1) % 8], i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${200 * S}" height="${220 * S}"${flip ? ' transform="scale(-1 1)"' : ''}/>
         <image href="${Crayon.cutout(p.draw)}" x="-65" y="-74" width="130" height="130"/></g>
         ${known ? '' : '<circle r="62" cy="4" fill="transparent"/>'}</g>`;
     }).join('');
-    return `<svg class="place" viewBox="${view ? view.join(' ') : '0 0 1300 640'}" preserveAspectRatio="xMidYMax ${view ? 'slice' : 'meet'}"><rect x="-3000" y="352" width="7300" height="3000" fill="${ground}"/><image href="${Crayon.art('곳' + kind, 1300, 672, art)}" width="1300" height="672"/>${kids}${names}</svg>`;
+    return `<svg class="place" viewBox="${view ? view.join(' ') : `0 0 1300 ${H}`}" preserveAspectRatio="xMidYMax meet"><rect x="-3000" y="${352 * ky}" width="7300" height="3000" fill="${ground}"/><image href="${Crayon.art('곳' + kind, 1300, 672, art)}" width="1300" height="${672 * ky}" preserveAspectRatio="none"/>${kids}${names}</svg>`;
   }
   const near = (kind, i) => { const [x, y] = places[kind].spots[i]; return [x - 118, y - 92, 236, 236]; };
-  return { draw, near, size: kind => places[kind].spots.length };
+  return { draw, near, name: kind => places[kind].name, size: kind => places[kind].spots.length };
 })();
