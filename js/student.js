@@ -98,11 +98,16 @@ function showName(msg, mine) {
 }
 function showDraw() {
   render('draw', `<h2>${me ? '얼굴을 고쳐요' : '내 얼굴을 그려요'}</h2>
+    <div class="frames" role="group" aria-label="얼굴 틀">${[...FRAMES, { name: '틀 없이' }].map((f, i) => `<button type="button" data-f="${i}" aria-label="${f.name}">${f.s ? `<svg viewBox="22 34 156 148" aria-hidden="true"><polyline points="${f.s.slice(2).join(' ')}"/></svg>` : '틀<br>없이'}</button>`).join('')}</div>
     <div class="padbox"><canvas id="pad" aria-label="그림 그리는 곳"></canvas></div>
     <div class="tools"><div class="inks" role="group" aria-label="색">${INKS.map((c, i) => `<button type="button" data-i="${i}" aria-label="${INK_NAMES[i]}" class="${i ? '' : 'eraser'}" style="--c:${c}">${i ? '' : '지우개'}</button>`).join('')}</div>
     <div class="row"><button class="btn plain" id="thick" aria-label="굵기 바꾸기"><i></i></button><button class="btn plain" id="undo">되돌리기</button><button class="btn go" id="done">다 그렸어요</button></div>
     <p class="warn" id="dw" role="status"></p></div>`);
-  pad = makePad($('#pad'), draft.draw, () => $('#dw').textContent = '그림이 꽉 찼어요. 되돌리기를 누르면 더 그릴 수 있어요.');
+  const had = frameOf(draft.draw);
+  pad = makePad($('#pad'), had < 0 ? draft.draw : draft.draw.slice(1), () => $('#dw').textContent = '그림이 꽉 찼어요. 되돌리기를 누르면 더 그릴 수 있어요.');
+  const frame = i => { pad.setFrame(FRAMES[i]?.s); $$('.frames button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === i)); };
+  $$('.frames button').forEach(b => b.onclick = () => frame(+b.dataset.f));
+  frame(had >= 0 ? had : draft.draw.length ? FRAMES.length : 0);
   const widths = [7, 13, 24]; let w = 0;
   const pick = i => { pad.ink = i; $$('.inks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); };
   const thick = () => { pad.width = widths[w]; $('#thick i').style.cssText = `width:${widths[w] + 3}px;height:${widths[w] + 3}px`; };
@@ -110,22 +115,22 @@ function showDraw() {
   $('#thick').onclick = () => { w = (w + 1) % 3; thick(); };
   $('#undo').onclick = () => { pad.undo(); $('#dw').textContent = ''; };
   $('#done').onclick = () => {
-    if (!pad.strokes.length) return $('#dw').textContent = '먼저 얼굴을 그려 주세요.';
+    if (!pad.strokes.length) return $('#dw').textContent = '눈, 코, 입을 그려 주세요.';
     if (!conn?.open) return $('#dw').textContent = '연결되면 다시 눌러 주세요. 그림은 그대로 있어요.';
     sendCard();
   };
   pick(1); thick();
 }
-function sendCard() { draft.draw = cleanDraw(pad.strokes); send({ t: 'card', name: draft.name, color: draft.color, draw: draft.draw }); }
+function sendCard() { draft.draw = cleanDraw(pad.all()); send({ t: 'card', name: draft.name, color: draft.color, draw: draft.draw }); }
 
 function makePad(cv, strokes, onFull) {
   const ctx = cv.getContext('2d'), P = { strokes: strokes.map(s => [...s]), ink: 1, width: 7 };
   let cur = null, pid = null, k = 1, full = false;
-  const size = () => P.strokes.reduce((a, s) => a + s.length, 0);
-  const seg = s => {
-    Crayon.stroke(ctx, s);
-  };
-  const paint = () => { ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 200, 200); P.strokes.forEach(seg); };
+  const size = () => P.all().reduce((a, s) => a + s.length, 0);
+  P.all = () => P.frame ? [[...P.frame], ...P.strokes] : P.strokes;
+  P.setFrame = f => { P.frame = f; paint(); };
+  let under; const seg = s => Crayon.stroke(ctx, s, under);
+  const paint = () => { ctx.setTransform(k, 0, 0, k, 0, 0); under = Crayon.paper(ctx, P.frame, cv.width); ctx.fillStyle = under; ctx.fillRect(0, 0, 200, 200); P.strokes.forEach(seg); };
   const fit = () => { const r = cv.clientWidth * Math.min(devicePixelRatio || 1, 2); if (r) { cv.width = cv.height = r; k = r / 200; paint(); } };
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top].map(v => Math.max(0, Math.min(200, Math.round(v / r.width * 200)))); };
   cv.onpointerdown = e => {

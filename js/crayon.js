@@ -49,18 +49,43 @@ const Crayon = (() => {
   }
 
   // 아이들 그림 (획 배열)
-  function stroke(ctx, s) {
+  // under: 지우개가 지나간 자리에 다시 드러날 바탕(흰 종이와 얼굴 틀)
+  function stroke(ctx, s, under) {
     const p = new Path2D(); p.moveTo(s[2], s[3]);
     if (s.length === 4) p.lineTo(s[2] + .1, s[3]); else for (let i = 4; i < s.length; i += 2) p.lineTo(s[i], s[i + 1]);
-    if (s[0] === 0) { ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = s[1]; ctx.stroke(p); } else line(ctx, INKS[s[0]], s[1], p);
+    if (s[0] === 0) { ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = under || '#fff'; ctx.lineWidth = s[1]; ctx.stroke(p); } else line(ctx, INKS[s[0]], s[1], p);
+  }
+  function paper(ctx, frame, size) {
+    const [c, g] = canvas(200, 200, size / 200); g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 200); if (frame) stroke(g, frame);
+    const p = ctx.createPattern(c, 'no-repeat'); p.setTransform(new DOMMatrix().scale(200 / c.width)); return p;
+  }
+  function paint(ctx, d, size) {
+    const f = frameOf(d) < 0 ? null : d[0], under = paper(ctx, f, size);
+    ctx.fillStyle = under; ctx.fillRect(0, 0, 200, 200); (f ? d.slice(1) : d).forEach(s => stroke(ctx, s, under));
   }
   const kept = new WeakMap();
   function drawing(d, size = 320) {
     let m = kept.get(d); if (!m) kept.set(d, m = {});
-    if (!m[size]) { const [c, g] = canvas(200, 200, size / 200); g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 200); d.forEach(s => stroke(g, s)); m[size] = c.toDataURL(); }
+    if (!m[size]) { const [c, g] = canvas(200, 200, size / 200); paint(g, d, size); m[size] = c.toDataURL(); }
     return m[size];
   }
-  return { art, drawing, stroke };
+  // 얼굴만 가위로 오려요: 선으로 둘러싸인 안쪽과 둘레의 흰 여백만 남겨요
+  function cutout(d) {
+    let m = kept.get(d); if (!m) kept.set(d, m = {});
+    if (m.cut) return m.cut;
+    const n = 320, [c, g] = canvas(200, 200, n / 200), [o, h] = canvas(200, 200, n / 200);
+    h.lineCap = h.lineJoin = 'round';
+    for (const s of d) if (s[0]) { h.lineWidth = s[1] + 10; h.beginPath(); h.moveTo(s[2], s[3]); if (s.length === 4) h.lineTo(s[2] + .1, s[3]); for (let i = 4; i < s.length; i += 2) h.lineTo(s[i], s[i + 1]); h.stroke(); }
+    const px = h.getImageData(0, 0, n, n), a = px.data, out = new Uint8Array(n * n), todo = [];
+    const go = i => { if (!out[i] && a[i * 4 + 3] < 128) { out[i] = 1; todo.push(i); } };
+    for (let i = 0; i < n; i++) { go(i); go(n * (n - 1) + i); go(i * n); go(i * n + n - 1); }
+    while (todo.length) { const i = todo.pop(), x = i % n; if (x) go(i - 1); if (x < n - 1) go(i + 1); if (i >= n) go(i - n); if (i < n * (n - 1)) go(i + n); }
+    for (let i = 0; i < n * n; i++) if (!out[i]) a[i * 4 + 3] = 255;
+    h.putImageData(px, 0, 0);
+    paint(g, d, n); g.globalCompositeOperation = 'destination-in'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0);
+    return m.cut = c.toDataURL();
+  }
+  return { art, drawing, stroke, paper, cutout };
 })();
 
 /* ---------- 손으로 쓴 제목 ---------- */

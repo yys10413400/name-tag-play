@@ -29,6 +29,16 @@ function cleanDraw(raw) {
   }
   return out;
 }
+// 얼굴 틀: 그림의 첫 획으로 들어가요. 지우개로 문질러도 틀은 남아요
+const FRAMES = [['둥근 얼굴', 57, 61, 2, 0], ['갸름한 얼굴', 50, 66, 2, .1], ['네모난 얼굴', 56, 58, 3.6, 0], ['뾰족한 턱', 57, 64, 2, .34]].map(([name, rx, ry, n, chin]) => {
+  const s = [1, 5], cy = 106, bend = v => Math.sign(v) * Math.abs(v) ** (2 / n);
+  const at = a => { const y = bend(Math.sin(a)), x = bend(Math.cos(a)) * (1 - chin * Math.max(0, y) ** 1.5); return [100 + x * rx, cy + y * ry]; };
+  const ear = side => Array.from({ length: 8 }, (_, i) => (i / 7 - .5) * 3.5).map(a => [100 + side * (rx + 11 * Math.cos(a)), cy + 13 * Math.sin(a)]);
+  const P = Math.PI, arc = (a, b) => Array.from({ length: 15 }, (_, i) => at(a + (b - a) * i / 14));
+  for (const [x, y] of [...ear(1), ...arc(.22, P - .22), ...ear(-1).reverse(), ...arc(P + .22, 2 * P - .22), ear(1)[0]]) s.push(Math.round(x), Math.round(y));
+  return { name, s };
+});
+const frameOf = d => d.length ? FRAMES.findIndex(f => f.s.length === d[0].length && f.s.every((v, i) => v === d[0][i])) : -1;
 const svgDraw = (d, size) => `<img src="${Crayon.drawing(d, size)}" alt="">`;
 // 이름표. back=true면 뒤집힌 모습(누군지 안 보임)
 function tagHTML(p, back, size) {

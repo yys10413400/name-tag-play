@@ -266,29 +266,51 @@ dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
 GAMES.quiz = () => {
   const SEC = 25000, score = new Map();
   let queue = [], i = -1, T, opts, ans, inn, r, open = false;
+  let place = null, cast = [], found = new Set(); // 놀이터나 교실에 나온 친구들
   const G = {
     start() {
       allView({ v: 'wait', msg: '얼굴 맞히기를 준비해요' });
       if (needKids(2)) return notEnough('누구 얼굴일까?');
       const hidden = here().filter(p => !p.shown); queue = shuffle(hidden.length ? hidden : here());
-      stage(`<div class="center"><h2 class="huge">누구 얼굴일까?</h2><p class="lead">그림을 보고 누구인지 골라요. 먼저 한 명씩 돌아가며 이름을 말해 볼까요?</p>
-        <button class="btn go big" id="go">그림 ${queue.length}장 시작하기</button>${palHTML('peak')}</div>`);
-      btn('#go', next);
+      stage(`<div class="center"><h2 class="huge">누구 얼굴일까?</h2><p class="lead">놀고 있는 친구를 한 명 고르고, 누구인지 맞혀요. 먼저 한 명씩 돌아가며 이름을 말해 볼까요?</p>
+        <div class="row"><button class="btn go big" data-p="yard">놀이터로 가기</button><button class="btn go big" data-p="room">교실로 가기</button><button class="btn plain big" id="go">그림만 보기</button></div>${palHTML('peak')}</div>`);
+      btn('#go', next); $$('[data-p]').forEach(b => b.onclick = () => { place = b.dataset.p; gather(); scene(); });
     },
     on(p, m) {
       if (m.t !== 'ans' || !open || m.r !== r || !inn.has(p) || ans.has(p) || !Number.isInteger(m.a) || m.a < 0 || m.a >= opts.length) return;
       ans.set(p, m.a); S.tick(); G.roster();
     },
-    roster() { if (open) countAnswers(ans, inn, r, reveal); },
+    roster() { if (open) countAnswers(ans, inn, r, reveal); else if ($('.play')) { gather(); scene(); } },
   };
+  // 빈 자리에 친구를 채워요. 자리보다 친구가 많으면 모두 찾은 뒤 다음 친구들이 나와요
+  function gather() {
+    cast = cast.filter(c => players.includes(c.p));
+    const left = shuffle(here().filter(p => !found.has(p) && !cast.some(c => c.p === p)));
+    if (left.length && cast.length && cast.every(c => found.has(c.p))) cast = [];
+    for (let k = 0; k < PLACES.size(place) && left.length; k++) if (!cast.some(c => c.i === k)) cast.push({ p: left.pop(), i: k });
+  }
+  function scene() {
+    const todo = cast.filter(c => !found.has(c.p));
+    players.forEach(p => setView(p, { v: 'wait', msg: '큰 화면에서 놀고 있어요. 내가 어디 있는지는 비밀이에요' }));
+    stage(`<div class="play">${PLACES.draw(place, cast, { named: p => found.has(p) })}<div class="playbar"><h2>${todo.length ? '궁금한 친구를 눌러요' : '모두 찾았어요'}</h2><span class="row">${found.size ? `<button class="btn ${todo.length ? 'plain' : 'go'}" id="fin">결과 보기</button>` : ''}${todo.length ? '<button class="btn go" id="any">아무나 고르기</button>' : ''}</span></div></div>`);
+    const go = p => { if (p && players.includes(p)) ask(p); };
+    $$('.kid[role]').forEach(g => {
+      const p = players.find(x => x.id === g.dataset.k);
+      g.onclick = () => go(p); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(p); } };
+    });
+    btn('#any', () => go(shuffle(todo)[0].p)); btn('#fin', finish);
+  }
   function next() {
     do i++; while (queue[i] && !players.includes(queue[i]));
-    T = queue[i]; if (!T) return finish();
+    queue[i] ? ask(queue[i]) : finish();
+  }
+  function ask(who) {
+    T = who;
     const online = shuffle(here().filter(p => p !== T)), rest = shuffle(players.filter(p => p !== T && !on(p)));
     opts = shuffle([T, ...[...online, ...rest].slice(0, 3)]);
     ans = new Map(); inn = new Set(online); r = ++R; open = true;
     const end = Date.now() + SEC;
-    stage(`<div class="quiz"><div class="bar"><i></i></div><div class="poster">${svgDraw(T.draw, 800)}</div><div class="qside"><h2 class="huge">누구일까요?</h2>
+    stage(`<div class="quiz"><div class="bar"><i></i></div><div class="poster">${place ? PLACES.draw(place, cast, { only: T, view: PLACES.near(place, cast.find(c => c.p === T).i) }) : svgDraw(T.draw, 800)}</div><div class="qside"><h2 class="huge">누구일까요?</h2>
       <ul class="opts">${opts.map(o => `<li>${esc(o.name)}</li>`).join('')}</ul><p class="lead" id="cnt" role="status">기기에서 이름을 골라요</p><button class="btn go big" id="rv">정답 보기</button></div></div>`);
     btn('#rv', reveal);
     players.forEach(p => setView(p, p === T ? { v: 'say', title: '쉿!', sub: '내 그림이 나왔어요. 모르는 척해요' }
@@ -304,12 +326,13 @@ GAMES.quiz = () => {
       : !inn.has(p) ? { v: 'wait' }
         : ans.get(p) === k ? { v: 'say', ok: true, title: '맞았어요', sub: `${T.name} 친구예요` }
           : { v: 'say', title: T.name, sub: '정답은 이 친구였어요. 이제 얼굴을 기억해요' }));
-    const more = queue.slice(i + 1).some(p => players.includes(p));
+    found.add(T); if (place) gather();
+    const more = place ? cast.some(c => !found.has(c.p)) : queue.slice(i + 1).some(p => players.includes(p));
     stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2 class="huge nm">${esc(T.name)}</h2>
       <p class="lead">${right.length ? `${right.length}명이 알아봤어요` : '아무도 몰랐어요. 자기소개를 부탁해 볼까요?'}</p>
       <div class="faces">${right.map(p => `<span class="who">${p.shown ? faceHTML(p) : ''}${esc(p.name)}</span>`).join('')}</div>
-      <button class="btn go big" id="nx">${more ? '다음 그림' : '결과 보기'}</button></div></div>`);
-    btn('#nx', next); $('#nx').focus({ focusVisible: false });
+      <button class="btn go big" id="nx">${place ? more ? '다른 친구 찾기' : '모두 보기' : more ? '다음 그림' : '결과 보기'}</button></div></div>`);
+    btn('#nx', place ? scene : next); $('#nx').focus({ focusVisible: false });
   }
   function finish() {
     R++;
