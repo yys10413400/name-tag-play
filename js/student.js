@@ -64,14 +64,13 @@ function showOffline() {
 const hideOffline = () => $('#net')?.remove();
 
 /* ---------- 화면 ---------- */
-function render(name, html) { step = name; clearInterval(timerT); if (name !== 'draw') pad = null; app.className = 's-' + name; app.innerHTML = html; }
+function render(name, html) { step = name; clearInterval(timerT); if (name !== 'draw') pad = null; app.className = (name === 'code' ? 'start s-' : 's-') + name; app.innerHTML = html; }
 
 function showCode(msg) {
   render('code', `${logoHTML()}
-    <form class="paper"><label for="c">큰 화면에 있는 번호 6개</label>
-    <input id="c" class="big-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000">
-    ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}<button class="btn go">들어가기</button></form>
-    <a class="quiet" href="host.html">선생님 화면 열기</a>${palHTML('wide')}`);
+    <a class="quiet" href="host.html">선생님 화면 열기</a>${palHTML('wide')}${palHTML('bloom')}${sceneHTML(`<form class="held"><label for="c">큰 화면에 있는 번호 6개</label>
+    <div class="row"><input id="c" class="big-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000"><button class="btn go">들어가기</button></div>
+    ${msg ? `<p class="warn" role="alert">${esc(msg)}</p>` : ''}</form>`)}`);
   $('form').onsubmit = e => {
     e.preventDefault(); const v = $('#c').value.replace(/\D/g, '');
     if (v.length !== 6) return showCode('번호 6개를 모두 눌러 주세요.');

@@ -1,6 +1,6 @@
 // 선생님 화면과 학생 화면이 함께 쓰는 것들
 const PEER_PREFIX = 'irumpyo-nolja-';
-const FELT = ['#F5BE2E', '#F39DB4', '#8FC4EA', '#F08A3C', '#BBA3E0', '#A9CF5B', '#FFFFFF', '#E9705A']; // 색종이
+const FELT = ['#F5BE2E', '#F39DB4', '#6F9BEA', '#F08A3C', '#BBA3E0', '#A9CF5B', '#FFFFFF', '#E9705A']; // 색종이
 const INKS = ['#FFFFFF', '#1B1B1B', '#7A4A2B', '#E8372C', '#FF8A1F', '#FFD000', '#2FA84F', '#2B7DE0', '#8A4FD0', '#FF7FA8', '#FFD9B8', '#9AA3A8'];
 const INK_NAMES = ['지우개', '검정', '갈색', '빨강', '주황', '노랑', '초록', '파랑', '보라', '분홍', '살구', '회색'];
 const MAX_DRAW = 3000; // 그림 한 장의 숫자 개수 한도 (한 번에 보낼 수 있는 크기에 맞춤)

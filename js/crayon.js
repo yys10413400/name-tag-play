@@ -72,7 +72,7 @@ const LETTERS = {
 };
 function logoHTML() {
   const W = 530, items = []; let x = 0;
-  for (const ch of '이름표 놀이') { if (ch === ' ') { x += 34; continue; } for (const d of LETTERS[ch]) { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix().translate(x + 8, 8)); items.push(['선', '#fff', 14, p]); } x += 104 - (ch === '이' ? 6 : 0); }
+  for (const ch of '이름표 놀이') { if (ch === ' ') { x += 34; continue; } for (const d of LETTERS[ch]) { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix().translate(x + 8, 8)); items.push(['선', K, 15, p]); } x += 104 - (ch === '이' ? 6 : 0); }
   return `<h1 class="logo"><img src="${Crayon.art('logo', W + 20, 118, items)}" alt="이름표 놀이"></h1>`;
 }
 
@@ -110,6 +110,16 @@ const PALS = {
   ]],
 };
 const pal = name => Crayon.art('pal-' + name, PALS[name][0], PALS[name][1], PALS[name][2]);
+// 이름표를 두 손으로 든 큰 친구. inner는 이름표(.held)예요
+const HERO = '#E4472F';
+const sceneHTML = inner => `<div class="scene"><img class="pal" src="${Crayon.art('hero', 1000, 900, [
+  ['선', K, 12, 'M330 78C312 44 296 30 270 22'], ['선', K, 12, 'M400 56C396 30 402 16 412 4'], ['선', K, 12, 'M470 66C486 36 500 28 524 24'],
+  ['종이', HERO, 'M76 900L96 600L130 300L212 150L340 76L520 54L700 82L826 170L894 330L920 600L944 900Z'],
+  ...eye(400, 164, 56, 10, 8), ...eye(560, 158, 64, -8, 12), ['선', K, 12, 'M404 248C446 282 520 284 566 242'], ['선', K, 11, 'M462 270L464 296L490 296L491 272'],
+], 1.5)}" alt="">${inner}<img class="pal hands" src="${Crayon.art('hands', 1000, 900, [
+  ['종이', HERO, 'M112 352L168 342L186 376L178 414L130 420L104 390Z'], ['종이', HERO, 'M828 322L886 330L900 378L870 412L818 404L808 358Z'],
+  ['선', K, 7, 'M146 360L180 362'], ['선', K, 7, 'M148 384L184 386'], ['선', K, 7, 'M814 348L848 346'], ['선', K, 7, 'M812 370L848 370'],
+], 1.5)}" alt=""></div>`;
 const palHTML = (name, cls = '') => `<img class="pal ${name} ${cls}" src="${pal(name)}" alt="">`;
 
 /* ---------- 질문 그림 (손으로 그린 30개) ---------- */
@@ -159,8 +169,7 @@ const doodleHTML = name => Object.hasOwn(DOODLES, name) ? `<img class="doodle" s
 {
   const wavy = (W, y, a, n) => { let d = `M6 ${y}`; for (let i = 1; i <= n; i++) { const j = Math.sin(i * 12.9) ; d += `L${(6 + (W - 12) * (i + j * .28) / n).toFixed(1)} ${(y + (i % 2 ? -a : a) * (.75 + j * .45)).toFixed(1)}`; }; return d; };
   const set = (n, u) => document.documentElement.style.setProperty(n, `url(${u})`);
-  set('--under', Crayon.art('under', 300, 22, [['선', '#F5BE2E', 10, 'M6 13C70 6 150 17 294 9']]));
-  set('--time', Crayon.art('time', 1200, 30, [['선', '#F5BE2E', 11, wavy(1200, 15, 7, 64)]], 1.5));
+  set('--time', Crayon.art('time', 1200, 30, [['선', '#E4472F', 11, wavy(1200, 15, 7, 64)]], 1.5));
   set('--rope', Crayon.art('rope', 900, 26, [['선', '#C08A4B', 18, 'M-20 13L920 13'], ['선', '#7A4A2B', 5, Array.from({ length: 38 }, (_, i) => `M${i * 24} 20L${i * 24 + 12} 6`).join('')]], 1.5));
-  set('--midline', Crayon.art('midline', 20, 300, [['선', '#fff', 9, 'M10 8C7 90 13 190 9 292']]));
+  set('--midline', Crayon.art('midline', 20, 300, [['선', K, 8, 'M10 8C7 90 13 190 9 292']]));
 }

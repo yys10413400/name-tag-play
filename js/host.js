@@ -40,16 +40,17 @@ const S = {
 };
 
 /* ---------- 첫 화면 ---------- */
-function showStart() {
-  root.className = 'start';
-  root.innerHTML = `${logoHTML()}
-    <form class="paper"><label for="cn">새로 만날 반 이름</label>
-      <div class="row"><input id="cn" class="big-in" maxlength="16" autocomplete="off" placeholder="화요일 3시 반"><button class="btn go">반 만들기</button></div></form>
-    ${classes.length ? `<section class="paper"><h2>만들어 둔 반</h2><ul class="classes">${classes.map((c, i) => `<li>
-      <button class="open" data-i="${i}"><b>${esc(c.name)}</b><span>이름표 ${c.players.length}개</span></button>
-      <button class="btn plain del" data-i="${i}" aria-label="${esc(c.name)} 지우기">지우기</button></li>`).join('')}</ul></section>` : ''}
-    <a class="quiet" href="index.html">학생으로 들어가기</a><div class="gang">${palHTML('long')}${palHTML('wide')}${palHTML('peak')}</div>`;
-  $('form').onsubmit = e => {
+function showStart(making = !classes.length) {
+  root.className = 'start'; delete root.dataset.g;
+  root.innerHTML = `${logoHTML()}<a class="quiet" href="index.html">학생으로 들어가기</a>${palHTML('wide')}${palHTML('bloom')}` + sceneHTML(making
+    ? `<form class="held"><label for="cn">우리 반 이름은</label>
+      <div class="row"><input id="cn" class="big-in" maxlength="16" autocomplete="off" placeholder="화요일 3시 반"><button class="btn go">반 만들기</button></div>
+      ${classes.length ? '<button type="button" class="less" id="back">만들어 둔 반 보기</button>' : ''}</form>`
+    : `<section class="held"><div class="row top"><h2>어느 반이에요?</h2><button class="btn go" id="mk">새 반 만들기</button></div>
+      <ul class="classes">${classes.map((c, i) => `<li><button class="open" data-i="${i}"><b>${esc(c.name)}</b><span>이름표 ${c.players.length}개</span></button>
+        <button class="less del" data-i="${i}" aria-label="${esc(c.name)} 지우기">지우기</button></li>`).join('')}</ul></section>`);
+  btn('#mk', () => { showStart(true); $('#cn').focus(); }); btn('#back', () => showStart());
+  if (making) $('form').onsubmit = e => {
     e.preventDefault();
     const name = $('#cn').value.trim(); if (!name) return $('#cn').focus();
     let code; do code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); while (classes.some(c => c.code === code));
@@ -169,7 +170,7 @@ const allView = v => players.forEach(p => setView(p, v));
 function startGame(g) {
   clearInterval(tickT); game?.stop?.(); R++;
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.g === g));
-  game = GAMES[g](); game.start();
+  root.dataset.g = g; game = GAMES[g](); game.start();
 }
 function countdown(end, total, done) {
   clearInterval(tickT);
@@ -304,7 +305,7 @@ GAMES.quiz = () => {
         : ans.get(p) === k ? { v: 'say', ok: true, title: '맞았어요', sub: `${T.name} 친구예요` }
           : { v: 'say', title: T.name, sub: '정답은 이 친구였어요. 이제 얼굴을 기억해요' }));
     const more = queue.slice(i + 1).some(p => players.includes(p));
-    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2 class="huge">${esc(T.name)}</h2>
+    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2 class="huge nm">${esc(T.name)}</h2>
       <p class="lead">${right.length ? `${right.length}명이 알아봤어요` : '아무도 몰랐어요. 자기소개를 부탁해 볼까요?'}</p>
       <div class="faces">${right.map(p => `<span class="who">${p.shown ? faceHTML(p) : ''}${esc(p.name)}</span>`).join('')}</div>
       <button class="btn go big" id="nx">${more ? '다음 그림' : '결과 보기'}</button></div></div>`);
