@@ -67,11 +67,11 @@ const hideOffline = () => $('#net')?.remove();
 function render(name, html) { step = name; clearInterval(timerT); if (name !== 'draw') pad = null; app.className = 's-' + name; app.innerHTML = html; }
 
 function showCode(msg) {
-  render('code', `<h1 class="logo">이름표 놀이</h1>
+  render('code', `${logoHTML()}
     <form class="paper"><label for="c">큰 화면에 있는 번호 6개</label>
     <input id="c" class="big-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000">
     ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}<button class="btn go">들어가기</button></form>
-    <a class="quiet" href="host.html">선생님 화면 열기</a>`);
+    <a class="quiet" href="host.html">선생님 화면 열기</a>${palHTML('wide')}`);
   $('form').onsubmit = e => {
     e.preventDefault(); const v = $('#c').value.replace(/\D/g, '');
     if (v.length !== 6) return showCode('번호 6개를 모두 눌러 주세요.');
@@ -79,18 +79,18 @@ function showCode(msg) {
   };
 }
 function showConnect() {
-  render('connect', `<h1 class="logo">이름표 놀이</h1><p class="say">들어가는 중이에요</p>${tries > 3 ? '<button class="btn plain">번호 다시 쓰기</button>' : ''}`);
+  render('connect', `${logoHTML()}<p class="say">들어가는 중이에요</p>${tries > 3 ? '<button class="btn plain">번호 다시 쓰기</button>' : ''}${palHTML('wide')}`);
   const b = $('.btn'); if (b) b.onclick = () => { const p = peer; peer = null; clearTimeout(retryT); p?.destroy(); hideOffline(); showCode(); };
 }
 function showName(msg, mine) {
-  render('name', `<form class="tagform" style="--felt:${FELT[draft.color]}"><div class="tag-in">
+  render('name', `<form class="tagform" style="--felt:${FELT[draft.color]}">
     <label for="n">내 이름</label>
     <input id="n" class="big-in" maxlength="${NAME_MAX}" autocomplete="off" enterkeyhint="next" value="${esc(draft.name)}">
     ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}
     <div class="felts" role="group" aria-label="이름표 색">${FELT.map((c, i) => `<button type="button" aria-label="색 ${i + 1}" aria-pressed="${i === draft.color}" data-c="${i}" style="--c:${c}"></button>`).join('')}</div>
     ${mine ? `<p class="warn">'${esc(draft.name)}' 이름표가 벌써 있어요. 내가 만든 거예요?</p><div class="row"><button type="button" class="btn go" id="yes">네, 내 거예요</button><button type="button" class="btn plain" id="no">아니요</button></div>`
       : '<button class="btn go">얼굴 그리러 가기</button>'}
-    </div></form>`);
+    </form>`);
   const f = $('form'), n = $('#n');
   n.oninput = () => { draft.name = cleanName(n.value); };
   $$('.felts button').forEach(b => b.onclick = () => { draft.color = +b.dataset.c; f.style.setProperty('--felt', FELT[draft.color]); $$('.felts button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -104,7 +104,7 @@ function showDraw() {
     <div class="row"><button class="btn plain" id="thick" aria-label="굵기 바꾸기"><i></i></button><button class="btn plain" id="undo">되돌리기</button><button class="btn go" id="done">다 그렸어요</button></div>
     <p class="warn" id="dw" role="status"></p></div>`);
   pad = makePad($('#pad'), draft.draw, () => $('#dw').textContent = '그림이 꽉 찼어요. 되돌리기를 누르면 더 그릴 수 있어요.');
-  const widths = [5, 10, 20]; let w = 0;
+  const widths = [7, 13, 24]; let w = 0;
   const pick = i => { pad.ink = i; $$('.inks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); };
   const thick = () => { pad.width = widths[w]; $('#thick i').style.cssText = `width:${widths[w] + 3}px;height:${widths[w] + 3}px`; };
   $$('.inks button').forEach(b => b.onclick = () => pick(+b.dataset.i));
@@ -120,12 +120,11 @@ function showDraw() {
 function sendCard() { draft.draw = cleanDraw(pad.strokes); send({ t: 'card', name: draft.name, color: draft.color, draw: draft.draw }); }
 
 function makePad(cv, strokes, onFull) {
-  const ctx = cv.getContext('2d'), P = { strokes: strokes.map(s => [...s]), ink: 1, width: 5 };
+  const ctx = cv.getContext('2d'), P = { strokes: strokes.map(s => [...s]), ink: 1, width: 7 };
   let cur = null, pid = null, k = 1, full = false;
   const size = () => P.strokes.reduce((a, s) => a + s.length, 0);
   const seg = s => {
-    ctx.strokeStyle = INKS[s[0]]; ctx.lineWidth = s[1]; ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(s[2], s[3]); if (s.length === 4) ctx.lineTo(s[2] + .1, s[3]); for (let i = 4; i < s.length; i += 2) ctx.lineTo(s[i], s[i + 1]); ctx.stroke();
+    Crayon.stroke(ctx, s);
   };
   const paint = () => { ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 200, 200); P.strokes.forEach(seg); };
   const fit = () => { const r = cv.clientWidth * Math.min(devicePixelRatio || 1, 2); if (r) { cv.width = cv.height = r; k = r / 200; paint(); } };
@@ -154,24 +153,24 @@ function makePad(cv, strokes, onFull) {
 const bar = () => view.endAt ? '<div class="bar"><i></i></div>' : '';
 function runBar() {
   const i = $('.bar i'); if (!i) return; const total = view.total || view.ms;
-  const f = () => { i.style.transform = `scaleX(${Math.max(0, (view.endAt - Date.now()) / total)})`; }; f(); timerT = setInterval(f, 100);
+  const f = () => { i.style.setProperty('--left', Math.max(0, (view.endAt - Date.now()) / total)); }; f(); timerT = setInterval(f, 100);
 }
 function showView() {
   const V = view;
   if (V.v === 'wait') {
-    render('wait', `<div class="mytag">${tagHTML(me)}</div><p class="say">${esc(V.msg || '큰 화면을 봐요!')}</p>
-      <div class="row"><button class="btn plain" id="edit">얼굴 고치기</button><button class="btn plain" id="other">나 아니에요</button></div>`);
+    render('wait', `<div class="mytag">${tagHTML(me, false, 480)}</div><p class="say">${esc(V.msg || '큰 화면을 봐요')}</p>
+      <div class="row"><button class="btn plain" id="edit">얼굴 고치기</button><button class="btn plain" id="other">나 아니에요</button></div>${palHTML('wide')}`);
     $('#edit').onclick = () => { editing = true; draft = { ...me, draw: me.draw.map(s => [...s]) }; showDraw(); };
     $('#other').onclick = () => { if (!confirm(`${me.name} 친구가 아닌가요? 새 이름표를 만들어요.`)) return; store(idKey(), newId()); me = null; draft = { name: '', color: Math.random() * FELT.length | 0, draw: [] }; view = { v: 'wait' }; showConnect(); connect(); };
   } else if (V.v === 'pick') {
     render('pick', `${bar()}<h2>누구 얼굴일까요?</h2><div class="names">${V.opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`);
     choose('.names button', V.r);
   } else if (V.v === 'two') {
-    render('two', `${bar()}<div class="duo">${[V.a, V.b].map((o, i) => `<button data-i="${i}" class="side${i}"><span class="emo" aria-hidden="true">${esc(o[0])}</span><b>${esc(o[1])}</b></button>`).join('')}</div>`);
+    render('two', `${bar()}<div class="duo">${[V.a, V.b].map((o, i) => `<button data-i="${i}" class="side${i}">${doodleHTML(o)}<b>${esc(o)}</b></button>`).join('')}</div>`);
     choose('.duo button', V.r);
   } else if (V.v === 'pull') {
     const T = V.team ? '백군' : '청군';
-    render('pull', `<div class="pullbox team${V.team}"><h2>나는 ${T}!</h2><p class="say">${V.go ? '왼쪽 오른쪽 번갈아 눌러요!' : '선생님이 시작하면 눌러요'}</p>
+    render('pull', `<div class="pullbox team${V.team}"><h2>나는 ${T}</h2><p class="say">${V.go ? '왼쪽 오른쪽 번갈아 눌러요' : '선생님이 시작하면 눌러요'}</p>
       <div class="pulls"><button data-i="0" ${V.go ? '' : 'disabled'}>왼쪽</button><button data-i="1" ${V.go ? '' : 'disabled'}>오른쪽</button></div></div>`);
     if (V.go) {
       let last = -1, n = 0; const bs = $$('.pulls button');

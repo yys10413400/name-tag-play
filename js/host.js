@@ -42,13 +42,13 @@ const S = {
 /* ---------- 첫 화면 ---------- */
 function showStart() {
   root.className = 'start';
-  root.innerHTML = `<h1 class="logo">이름표 놀이</h1>
+  root.innerHTML = `${logoHTML()}
     <form class="paper"><label for="cn">새로 만날 반 이름</label>
       <div class="row"><input id="cn" class="big-in" maxlength="16" autocomplete="off" placeholder="화요일 3시 반"><button class="btn go">반 만들기</button></div></form>
     ${classes.length ? `<section class="paper"><h2>만들어 둔 반</h2><ul class="classes">${classes.map((c, i) => `<li>
       <button class="open" data-i="${i}"><b>${esc(c.name)}</b><span>이름표 ${c.players.length}개</span></button>
       <button class="btn plain del" data-i="${i}" aria-label="${esc(c.name)} 지우기">지우기</button></li>`).join('')}</ul></section>` : ''}
-    <a class="quiet" href="index.html">학생으로 들어가기</a>`;
+    <a class="quiet" href="index.html">학생으로 들어가기</a><div class="gang">${palHTML('long')}${palHTML('wide')}${palHTML('peak')}</div>`;
   $('form').onsubmit = e => {
     e.preventDefault();
     const name = $('#cn').value.trim(); if (!name) return $('#cn').focus();
@@ -175,7 +175,7 @@ function countdown(end, total, done) {
   clearInterval(tickT);
   const f = () => {
     const left = end - Date.now(), i = $('#stage .bar i');
-    if (i) i.style.transform = `scaleX(${Math.max(0, left / total)})`;
+    if (i) i.style.setProperty('--left', Math.max(0, left / total));
     if (left <= 0) { clearInterval(tickT); done(); }
   };
   tickT = setInterval(f, 100); f();
@@ -185,11 +185,11 @@ const btn = (sel, fn) => { const b = $(sel); if (b) b.onclick = fn; };
 const needKids = n => here().length < n;
 function notEnough(title) {
   stage(`<div class="center"><h2 class="huge">${title}</h2><p class="lead">두 명부터 할 수 있어요. 학생들이 이름표를 만들면 시작해 주세요.</p>
-    <div class="row"><button class="btn go big" id="gb">이름표 게시판 보기</button><button class="btn plain big" id="tb">연습 친구와 해 보기</button></div></div>`);
+    <div class="row"><button class="btn go big" id="gb">이름표 게시판 보기</button><button class="btn plain big" id="tb">연습 친구와 해 보기</button></div>${palHTML('wide')}</div>`);
   btn('#gb', () => startGame('board')); btn('#tb', toggleBots);
 }
 // n개의 이름표가 상자 안에 가장 크게 들어가는 [칸 수, 너비]
-function bestCols(n, w, h, gap = 14, ratio = 1.22) {
+function bestCols(n, w, h, gap = 14, ratio = 1.28) {
   let best = 1, bw = 0;
   for (let c = 1; c <= n; c++) {
     const r = Math.ceil(n / c), tw = Math.min((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r / ratio);
@@ -209,7 +209,7 @@ GAMES.board = () => {
   let ro;
   const G = {
     start() {
-      allView({ v: 'wait', msg: '큰 화면에 이름표가 붙었어요!' });
+      allView({ v: 'wait', msg: '큰 화면에 이름표가 붙었어요' });
       const url = new URL('./?c=' + cls.code, location.href).href;
       const local = location.protocol === 'file:' || /^(localhost|127\.|\[::1)/.test(location.hostname);
       const q = qrcode(0, 'M'); q.addData(url); q.make();
@@ -217,7 +217,7 @@ GAMES.board = () => {
           <div class="qr" role="img" aria-label="학생이 들어오는 QR 코드">${q.createSvgTag({ scalable: true, margin: 2 })}</div>
           <p>방 번호</p><p class="code">${cls.code}</p>
           ${local ? '<p class="warn">지금은 이 컴퓨터에서만 열려요. 인터넷 주소로 열어야 학생들이 들어올 수 있어요.</p>' : ''}</aside>
-        <section class="wall"><div class="wallhead"><p class="lead" id="cnt" role="status"></p><button class="btn plain" id="showall"></button></div><div class="tags" id="tags"></div></section></div>`);
+        <section class="wall"><div class="wallhead"><p class="lead" id="cnt" role="status"></p><button class="btn plain" id="showall"></button></div><div class="tags" id="tags"></div><div class="empty" id="empty">${palHTML('peak')}${palHTML('wide')}${palHTML('bloom')}</div></section></div>`);
       ro = new ResizeObserver(() => G.layout()); ro.observe($('#tags')); G.roster();
       btn('#showall', () => { const h = players.some(p => !p.shown); players.forEach(p => p.shown = h); save(); G.roster(); });
     },
@@ -232,10 +232,11 @@ GAMES.board = () => {
       const drawing = [...guests].filter(c => c.open).length, n = here().length;
       $('#cnt').textContent = n ? `${n}명이 들어왔어요${drawing ? `, ${drawing}명은 만드는 중이에요` : ''}`
         : drawing ? `${drawing}명이 이름표를 만들고 있어요` : players.length ? '친구들을 기다리고 있어요' : '이름표를 만들면 여기에 붙어요';
+      $('#empty').hidden = !!players.length;
       const sa = $('#showall'); sa.hidden = !players.length;
       sa.textContent = players.some(p => !p.shown) ? '모두 공개하기' : '모두 가리기';
       const before = new Set($$('[data-k]', t).map(e => e.dataset.k)), first = !G.drawn; G.drawn = true;
-      t.innerHTML = players.map((p, i) => `<button data-k="${esc(p.id)}" data-i="${i}" class="pin${on(p) ? '' : ' off'}${!first && !before.has(p.id) ? ' drop' : ''}" aria-label="${p.shown ? esc(p.name) : '가려진 이름표'}">${tagHTML(p, !p.shown)}</button>`).join('');
+      t.innerHTML = players.map((p, i) => `<button data-k="${esc(p.id)}" data-i="${i}" style="--tilt:${[-1.2, .6, 1.4, -.5, .9][i % 5]}deg" class="pin${on(p) ? '' : ' off'}${!first && !before.has(p.id) ? ' drop' : ''}" aria-label="${p.shown ? esc(p.name) : '가려진 이름표'}">${tagHTML(p, !p.shown)}</button>`).join('');
       $$('button', t).forEach(b => b.onclick = () => openTag(players[b.dataset.i]));
       G.layout();
     },
@@ -245,7 +246,7 @@ GAMES.board = () => {
 function openTag(p) {
   if (!p) return;
   const draw = () => {
-    dlg.innerHTML = `<div class="bigtag">${tagHTML(p, !p.shown)}</div><div class="row">
+    dlg.innerHTML = `<div class="bigtag">${tagHTML(p, !p.shown, 640)}</div><div class="row">
       <button class="btn go" id="fl">${p.shown ? '가리기' : '누구인지 공개하기'}</button><button class="btn plain" id="rm">이름표 떼기</button><button class="btn plain" id="cl">닫기</button></div>`;
     btn('#fl', () => { p.shown = !p.shown; save(); if (p.shown) S.pop(); draw(); game?.roster?.(); });
     btn('#cl', () => dlg.close());
@@ -266,11 +267,11 @@ GAMES.quiz = () => {
   let queue = [], i = -1, T, opts, ans, inn, r, open = false;
   const G = {
     start() {
-      allView({ v: 'wait', msg: '얼굴 맞히기를 준비해요!' });
+      allView({ v: 'wait', msg: '얼굴 맞히기를 준비해요' });
       if (needKids(2)) return notEnough('누구 얼굴일까?');
       const hidden = here().filter(p => !p.shown); queue = shuffle(hidden.length ? hidden : here());
       stage(`<div class="center"><h2 class="huge">누구 얼굴일까?</h2><p class="lead">그림을 보고 누구인지 골라요. 먼저 한 명씩 돌아가며 이름을 말해 볼까요?</p>
-        <button class="btn go big" id="go">그림 ${queue.length}장 시작하기</button></div>`);
+        <button class="btn go big" id="go">그림 ${queue.length}장 시작하기</button>${palHTML('peak')}</div>`);
       btn('#go', next);
     },
     on(p, m) {
@@ -286,11 +287,11 @@ GAMES.quiz = () => {
     opts = shuffle([T, ...[...online, ...rest].slice(0, 3)]);
     ans = new Map(); inn = new Set(online); r = ++R; open = true;
     const end = Date.now() + SEC;
-    stage(`<div class="quiz"><div class="bar"><i></i></div><div class="poster">${svgDraw(T.draw)}</div><div class="qside"><h2 class="huge">누구일까요?</h2>
+    stage(`<div class="quiz"><div class="bar"><i></i></div><div class="poster">${svgDraw(T.draw, 800)}</div><div class="qside"><h2 class="huge">누구일까요?</h2>
       <ul class="opts">${opts.map(o => `<li>${esc(o.name)}</li>`).join('')}</ul><p class="lead" id="cnt" role="status">기기에서 이름을 골라요</p><button class="btn go big" id="rv">정답 보기</button></div></div>`);
     btn('#rv', reveal);
-    players.forEach(p => setView(p, p === T ? { v: 'say', title: '쉿!', sub: '내 그림이 나왔어요. 모르는 척해요!' }
-      : inn.has(p) ? { v: 'pick', r, opts: opts.map(o => o.name), end, total: SEC } : { v: 'wait', msg: '다음 그림부터 함께해요!' }));
+    players.forEach(p => setView(p, p === T ? { v: 'say', title: '쉿!', sub: '내 그림이 나왔어요. 모르는 척해요' }
+      : inn.has(p) ? { v: 'pick', r, opts: opts.map(o => o.name), end, total: SEC } : { v: 'wait', msg: '다음 그림부터 함께해요' }));
     countdown(end, SEC, reveal);
   }
   function reveal() {
@@ -298,12 +299,12 @@ GAMES.quiz = () => {
     open = false; clearInterval(tickT); S.tada(); T.shown = true; save();
     const k = opts.indexOf(T), right = [...ans].filter(([, a]) => a === k).map(([p]) => p);
     right.forEach(p => score.set(p, (score.get(p) || 0) + 1));
-    players.forEach(p => setView(p, p === T ? { v: 'say', title: '나였어요!', sub: `${right.length}명이 알아봤어요. 손을 흔들어 인사해요!` }
+    players.forEach(p => setView(p, p === T ? { v: 'say', title: '나였어요', sub: `${right.length}명이 알아봤어요. 손을 흔들어 인사해요` }
       : !inn.has(p) ? { v: 'wait' }
-        : ans.get(p) === k ? { v: 'say', ok: true, title: '맞았어요!', sub: `${T.name} 친구예요` }
-          : { v: 'say', title: T.name, sub: '정답은 이 친구였어요. 이제 얼굴을 기억해요!' }));
+        : ans.get(p) === k ? { v: 'say', ok: true, title: '맞았어요', sub: `${T.name} 친구예요` }
+          : { v: 'say', title: T.name, sub: '정답은 이 친구였어요. 이제 얼굴을 기억해요' }));
     const more = queue.slice(i + 1).some(p => players.includes(p));
-    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T)}</div><div class="qside"><h2 class="huge">${esc(T.name)}!</h2>
+    stage(`<div class="quiz shown"><div class="reveal">${tagHTML(T, false, 800)}</div><div class="qside"><h2 class="huge">${esc(T.name)}</h2>
       <p class="lead">${right.length ? `${right.length}명이 알아봤어요` : '아무도 몰랐어요. 자기소개를 부탁해 볼까요?'}</p>
       <div class="faces">${right.map(p => `<span class="who">${p.shown ? faceHTML(p) : ''}${esc(p.name)}</span>`).join('')}</div>
       <button class="btn go big" id="nx">${more ? '다음 그림' : '결과 보기'}</button></div></div>`);
@@ -312,8 +313,8 @@ GAMES.quiz = () => {
   function finish() {
     R++;
     const top = Math.max(0, ...score.values()), best = [...score].filter(([p, s]) => s === top && players.includes(p)).map(([p]) => p);
-    allView({ v: 'wait', msg: '친구들 얼굴을 알게 됐어요!' });
-    best.forEach(p => setView(p, { v: 'say', ok: true, title: '눈썰미 왕!', sub: `${top}명을 알아봤어요` })); S.tada();
+    allView({ v: 'wait', msg: '친구들 얼굴을 알게 됐어요' });
+    best.forEach(p => setView(p, { v: 'say', ok: true, title: '눈썰미 왕', sub: `${top}명을 알아봤어요` })); S.tada();
     stage(`<div class="center">${best.length ? `<h2 class="huge">눈썰미 왕</h2><p class="lead">친구 ${top}명을 알아봤어요</p><div class="winners">${best.slice(0, 8).map(p => tagHTML(p)).join('')}</div>` : '<h2 class="huge">이제 서로 알아볼 수 있어요</h2>'}
       <div class="row"><button class="btn go big" id="bd">게시판 보기</button><button class="btn plain big" id="ag">다시 하기</button></div></div>`);
     btn('#bd', () => startGame('board')); btn('#ag', () => startGame('quiz'));
@@ -327,15 +328,15 @@ GAMES.two = () => {
   let deck = [], q, ans, inn, r, open = false, kind = 'easy';
   const G = {
     start() {
-      allView({ v: 'wait', msg: '둘 중 하나를 준비해요!' });
+      allView({ v: 'wait', msg: '둘 중 하나를 준비해요' });
       if (needKids(2)) return notEnough('둘 중 하나');
       stage(`<div class="center"><h2 class="huge">둘 중 하나</h2><p class="lead">마음에 드는 쪽을 골라요. 나와 통하는 친구는 누구일까요?</p>
         <div class="row"><button class="btn go big" data-d="easy">쉬운 질문</button><button class="btn go big" data-d="think">생각하는 질문</button></div>
-        <form class="paper own"><h2>질문 직접 만들기</h2><div class="row"><input id="qa" maxlength="12" autocomplete="off" aria-label="왼쪽" placeholder="떡볶이"><span>또는</span><input id="qb" maxlength="12" autocomplete="off" aria-label="오른쪽" placeholder="순대"><button class="btn plain">이 질문으로 하기</button></div></form></div>`);
+        <form class="paper own"><h2>질문 직접 만들기</h2><div class="row"><input id="qa" maxlength="12" autocomplete="off" aria-label="왼쪽" placeholder="떡볶이"><span>또는</span><input id="qb" maxlength="12" autocomplete="off" aria-label="오른쪽" placeholder="순대"><button class="btn plain">이 질문으로 하기</button></div></form>${palHTML('bloom')}</div>`);
       $$('[data-d]').forEach(b => b.onclick = () => { kind = b.dataset.d; deck = shuffle(QUESTIONS[kind]); next(); });
       $('.own').onsubmit = e => {
         e.preventDefault(); const a = $('#qa').value.trim(), b = $('#qb').value.trim();
-        if (a && b) next([['', a], ['', b]]); else toast('양쪽 칸을 모두 써 주세요.');
+        if (a && b) next([a, b]); else toast('양쪽 칸을 모두 써 주세요.');
       };
     },
     on(p, m) {
@@ -344,7 +345,7 @@ GAMES.two = () => {
     },
     roster() { if (open) countAnswers(ans, inn, r, reveal); },
   };
-  const sides = extra => `<div class="arena">${[0, 1].map(s => `<section class="side${s}"><h2><span class="emo" aria-hidden="true">${esc(q[s][0])}</span>${esc(q[s][1])}</h2>${extra ? extra(s) : ''}</section>`).join('')}</div>`;
+  const sides = extra => `<div class="arena">${[0, 1].map(s => `<section class="side${s}"><h2>${doodleHTML(q[s])}<span>${esc(q[s])}</span></h2>${extra ? extra(s) : ''}</section>`).join('')}</div>`;
   function next(own) {
     if (!own && !deck.length) deck = shuffle(QUESTIONS[kind]);
     q = own || deck.pop();
@@ -352,7 +353,7 @@ GAMES.two = () => {
     const end = Date.now() + SEC;
     stage(`<div class="twob"><div class="bar"><i></i></div>${sides()}<div class="row foot"><p class="lead" id="cnt" role="status">기기에서 하나를 골라요</p><button class="btn go big" id="rv">이름표 나누기</button></div></div>`);
     btn('#rv', reveal);
-    players.forEach(p => setView(p, inn.has(p) ? { v: 'two', r, a: q[0], b: q[1], end, total: SEC } : { v: 'wait', msg: '다음 질문부터 함께해요!' }));
+    players.forEach(p => setView(p, inn.has(p) ? { v: 'two', r, a: q[0], b: q[1], end, total: SEC } : { v: 'wait', msg: '다음 질문부터 함께해요' }));
     countdown(end, SEC, reveal);
   }
   function reveal() {
@@ -364,9 +365,9 @@ GAMES.two = () => {
     $$('.crowd').forEach((c, s) => { const w = bestCols(g[s].length || 1, c.clientWidth - 8, c.clientHeight - 8, 10)[1]; c.style.setProperty('--w', Math.max(40, Math.min(w, 170)) + 'px'); });
     players.forEach(p => {
       if (!inn.has(p)) return setView(p, { v: 'wait' });
-      if (!ans.has(p)) return setView(p, { v: 'say', title: '시간이 지났어요', sub: '다음에는 꼭 골라 봐요!' });
+      if (!ans.has(p)) return setView(p, { v: 'say', title: '시간이 지났어요', sub: '다음에는 꼭 골라 봐요' });
       const s = ans.get(p), f = shuffle(g[s].filter(x => x !== p)).map(x => x.name);
-      setView(p, { v: 'say', title: q[s][1], sub: f.length ? `나와 똑같이 고른 친구: ${f.slice(0, 5).join(', ')}${f.length > 5 ? ` 외 ${f.length - 5}명` : ''}` : '나만 골랐어요. 왜 골랐는지 들려줘요!' });
+      setView(p, { v: 'say', title: q[s], sub: f.length ? `나와 똑같이 고른 친구: ${f.slice(0, 5).join(', ')}${f.length > 5 ? ` 외 ${f.length - 5}명` : ''}` : '나만 골랐어요. 왜 골랐는지 들려줘요' });
     });
     btn('#nx', () => next()); btn('#fin', finish); $('#nx').focus({ focusVisible: false });
   }
@@ -379,7 +380,7 @@ GAMES.two = () => {
     const sorted = shuffle(pairs).sort((x, y) => y.same - x.same);
     ps.forEach(p => {
       const m = sorted.find(x => x.a === p || x.b === p);
-      setView(p, m ? { v: 'say', ok: true, title: (m.a === p ? m.b : m.a).name, sub: `나와 가장 잘 통하는 친구예요. ${m.same}번 똑같이 골랐어요!` } : { v: 'say', title: '개성 만점!', sub: '나만의 생각이 있는 친구예요' });
+      setView(p, m ? { v: 'say', ok: true, title: (m.a === p ? m.b : m.a).name, sub: `나와 가장 잘 통하는 친구예요. ${m.same}번 똑같이 골랐어요` } : { v: 'say', title: '개성 만점', sub: '나만의 생각이 있는 친구예요' });
     });
     // 같은 아이가 계속 나오지 않게, 겹치지 않는 짝으로 세 쌍만 큰 화면에
     const used = new Set(), show = [];
@@ -401,7 +402,7 @@ GAMES.pull = () => {
   const members = t => [...team].filter(([p, x]) => x === t && players.includes(p) && on(p)).map(([p]) => p);
   const G = {
     start() {
-      allView({ v: 'wait', msg: '줄다리기를 준비해요!' });
+      allView({ v: 'wait', msg: '줄다리기를 준비해요' });
       if (needKids(2)) return notEnough('줄다리기');
       split(); ready();
     },
@@ -430,7 +431,7 @@ GAMES.pull = () => {
   function ready() {
     timers.forEach(clearTimeout); go = false; pos = 0; total = 0; last = new Map(); r = ++R;
     players.forEach(p => setView(p, team.has(p) ? { v: 'pull', team: team.get(p), r } : { v: 'wait' }));
-    stage(`<div class="tug">${heads()}${field()}<div class="foot row"><button class="btn go big" id="go">시작!</button><button class="btn plain big" id="re">팀 다시 나누기</button></div></div>`);
+    stage(`<div class="tug">${heads()}${field()}<div class="foot row"><button class="btn go big" id="go">시작</button><button class="btn plain big" id="re">팀 다시 나누기</button></div></div>`);
     btn('#go', () => {
       $('.foot').innerHTML = '<p class="huge" id="cd" role="status">3</p>'; S.tick();
       timers = [2, 1].map((n, i) => setTimeout(() => { $('#cd').textContent = n; S.tick(); }, 1000 * (i + 1)));
@@ -441,18 +442,18 @@ GAMES.pull = () => {
   function run() {
     go = true; S.go();
     const e = Date.now() + SEC;
-    $('.foot').innerHTML = '<div class="bar"><i></i></div><p class="lead">왼쪽, 오른쪽을 번갈아 눌러 당겨요!</p>'; $('.tug').classList.add('on');
-    players.forEach(p => setView(p, team.has(p) ? { v: 'pull', team: team.get(p), r, go: true, end: e, total: SEC } : { v: 'wait', msg: '다음 판부터 함께해요!' }));
+    $('.foot').innerHTML = '<div class="bar"><i></i></div><p class="lead">왼쪽, 오른쪽을 번갈아 눌러 당겨요</p>'; $('.tug').classList.add('on');
+    players.forEach(p => setView(p, team.has(p) ? { v: 'pull', team: team.get(p), r, go: true, end: e, total: SEC } : { v: 'wait', msg: '다음 판부터 함께해요' }));
     countdown(e, SEC, end);
   }
   function end() {
     if (!go) return;
     go = false; clearInterval(tickT); S.tada();
     const w = Math.abs(pos) < 1 ? -1 : pos > 0 ? 1 : 0; if (w >= 0) wins[w]++;
-    players.forEach(p => setView(p, !team.has(p) ? { v: 'wait' } : w < 0 ? { v: 'say', title: '비겼어요!', sub: '두 팀 모두 힘이 세요' }
-      : team.get(p) === w ? { v: 'say', ok: true, title: '이겼어요!', sub: '상대 팀에게 박수를 보내요' } : { v: 'say', title: '아쉬워요!', sub: '잘 당겼어요. 한 판 더 해 봐요!' }));
+    players.forEach(p => setView(p, !team.has(p) ? { v: 'wait' } : w < 0 ? { v: 'say', title: '비겼어요', sub: '두 팀 모두 힘이 세요' }
+      : team.get(p) === w ? { v: 'say', ok: true, title: '이겼어요', sub: '상대 팀에게 박수를 보내요' } : { v: 'say', title: '아쉬워요', sub: '잘 당겼어요. 한 판 더 해 봐요' }));
     $('.tug').classList.remove('on'); $('.heads').outerHTML = heads();
-    $('.foot').innerHTML = `<h2 class="huge">${w < 0 ? '비겼어요!' : name(w) + ' 승리!'}</h2><p class="lead">모두 합쳐 ${total}번 당겼어요</p><button class="btn go big" id="ag">한 판 더</button><button class="btn plain big" id="re">팀 다시 나누기</button>`;
+    $('.foot').innerHTML = `<h2 class="huge">${w < 0 ? '비겼어요' : name(w) + ' 승리'}</h2><p class="lead">모두 합쳐 ${total}번 당겼어요</p><button class="btn go big" id="ag">한 판 더</button><button class="btn plain big" id="re">팀 다시 나누기</button>`;
     btn('#ag', ready); btn('#re', () => { split(); ready(); });
   }
   return G;

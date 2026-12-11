@@ -1,6 +1,6 @@
 // 선생님 화면과 학생 화면이 함께 쓰는 것들
 const PEER_PREFIX = 'irumpyo-nolja-';
-const FELT = ['#FFD23F', '#FF93B4', '#7CC9F5', '#FF9A4D', '#C7A8F5', '#BCE35F', '#FFFFFF', '#5FD9C0'];
+const FELT = ['#F5BE2E', '#F39DB4', '#8FC4EA', '#F08A3C', '#BBA3E0', '#A9CF5B', '#FFFFFF', '#E9705A']; // 색종이
 const INKS = ['#FFFFFF', '#1B1B1B', '#7A4A2B', '#E8372C', '#FF8A1F', '#FFD000', '#2FA84F', '#2B7DE0', '#8A4FD0', '#FF7FA8', '#FFD9B8', '#9AA3A8'];
 const INK_NAMES = ['지우개', '검정', '갈색', '빨강', '주황', '노랑', '초록', '파랑', '보라', '분홍', '살구', '회색'];
 const MAX_DRAW = 3000; // 그림 한 장의 숫자 개수 한도 (한 번에 보낼 수 있는 크기에 맞춤)
@@ -29,21 +29,15 @@ function cleanDraw(raw) {
   }
   return out;
 }
-function svgDraw(d) {
-  return '<svg viewBox="0 0 200 200" aria-hidden="true">' + (d || []).map(s => {
-    let p = `M${s[2]} ${s[3]}`;
-    if (s.length === 4) p += 'l.1 0'; else for (let i = 4; i < s.length; i += 2) p += `L${s[i]} ${s[i + 1]}`;
-    return `<path d="${p}" fill="none" stroke="${INKS[s[0]]}" stroke-width="${s[1]}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  }).join('') + '</svg>';
-}
+const svgDraw = (d, size) => `<img src="${Crayon.drawing(d, size)}" alt="">`;
 // 이름표. back=true면 뒤집힌 모습(누군지 안 보임)
-function tagHTML(p, back) {
-  const size = p.name.length <= 3 ? 24 : p.name.length === 4 ? 20 : p.name.length === 5 ? 16 : 13.5;
-  return `<span class="tag${back ? ' back' : ''}" style="--felt:${FELT[p.color]}"><span class="tag-in">` +
-    (back ? '<span class="tag-q">?</span>' : `<span class="face">${svgDraw(p.draw)}</span><span class="tag-name" style="font-size:${size}cqw">${esc(p.name)}</span>`) +
-    '</span></span>';
+function tagHTML(p, back, size) {
+  const fs = p.name.length <= 3 ? 20 : p.name.length === 4 ? 18 : p.name.length === 5 ? 15.5 : 13;
+  return `<span class="tag${back ? ' back' : ''} c${(p.color + p.name.length) % 3}" style="--felt:${FELT[p.color]}"><span class="tag-in">` +
+    (back ? `<img class="tag-q" src="${Crayon.art('q', 100, 150, [['선', '#1D1B1A', 15, 'M20 44C22 4 84 6 82 46C80 72 50 72 50 102'], ['선', '#1D1B1A', 19, 'M50 134l1 1']])}" alt="">`
+      : `<span class="face">${svgDraw(p.draw, size)}</span><span class="tag-name" style="font-size:${fs}cqw">${esc(p.name)}</span>`) + '</span></span>';
 }
-const faceHTML = p => `<span class="dot" style="--felt:${FELT[p.color]}">${svgDraw(p.draw)}</span>`;
+const faceHTML = p => `<span class="dot" style="--felt:${FELT[p.color]}">${svgDraw(p.draw, 200)}</span>`;
 
 async function keepAwake() {
   const on = async () => { try { if (document.visibilityState === 'visible') await navigator.wakeLock?.request('screen'); } catch { } };
