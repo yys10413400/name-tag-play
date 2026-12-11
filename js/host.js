@@ -70,11 +70,11 @@ function openClass(c) {
   players = c.players.map(p => ({ ...p, name: cleanName(p.name), color: cleanColor(p.color), draw: cleanDraw(p.draw) }));
   root.className = 'room';
   // 왼쪽은 메뉴판(글과 버튼), 오른쪽은 놀이 화면(그림과 얼굴만)
-  root.innerHTML = `<aside class="menu"><h1>${esc(c.name)}</h1>
+  root.innerHTML = `<aside class="menu"><header><h1>${esc(c.name)}</h1><p class="codechip">방 번호 <b>${c.code}</b></p></header>
       <nav aria-label="놀이 고르기"><button data-g="board">이름표 게시판</button><button data-g="quiz">누구 얼굴일까?</button><button data-g="two">둘 중 하나</button><button data-g="pull">줄다리기</button></nav>
       <div id="ctl"></div>
-      <footer><p id="net" role="status"></p><p class="codechip">방 번호 <b>${c.code}</b></p>
-      <div class="tiny"><button id="bots"></button><button id="snd"></button><button id="full">크게 보기</button><button id="leave">나가기</button></div></footer></aside>
+      <p id="net" role="status"></p>
+      <div class="tiny"><button id="bots"></button><button id="snd"></button><button id="full">크게 보기</button><button id="leave">나가기</button></div></aside>
     <main id="stage"></main>`;
   $$('nav button').forEach(b => b.onclick = () => startGame(b.dataset.g));
   const snd = $('#snd'), label = () => { snd.textContent = mute ? '소리 켜기' : '소리 끄기'; };
