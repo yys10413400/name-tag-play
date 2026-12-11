@@ -89,16 +89,20 @@ const Crayon = (() => {
 })();
 
 /* ---------- 손으로 쓴 제목 ---------- */
+// [너비, 획들]
 const LETTERS = {
-  이: ['M54 50C54 30 12 28 11 52C10 80 56 78 54 50', 'M78 10C79 40 77 64 79 94'],
-  름: ['M22 8L77 10L75 27L25 28L24 45L80 43', 'M7 59L95 56', 'M27 70L76 69L74 96L28 97L27 70'],
-  표: ['M19 14L83 11', 'M37 15L39 46', 'M66 14L63 45', 'M17 48L85 45', 'M38 58L39 81', 'M64 57L63 80', 'M6 85L95 82'],
-  놀: ['M27 5L26 28L80 26', 'M52 33L52 48', 'M7 51L95 48', 'M24 61L77 60L75 76L26 77L26 95L81 93'],
+  안: [104, 'M46 29C46 8 8 6 7 30C6 54 48 52 46 27', 'M73 5L74 61', 'M74 32L95 30', 'M25 66L24 93L88 91'],
+  녕: [100, 'M13 8L12 43L44 39', 'M79 4L80 57', 'M50 18L78 17', 'M50 35L79 34', 'M77 79C77 60 25 60 25 79C25 99 78 98 77 77'],
+  ',': [34, 'M14 78L15 86L7 99'],
+  ' ': [20],
+  나: [106, 'M15 14L14 74L53 68', 'M75 5L76 95', 'M76 47L98 45'],
+  야: [100, 'M51 48C51 19 8 18 7 48C6 78 52 77 51 46', 'M72 5L73 95', 'M73 34L96 32', 'M73 61L96 59'],
 };
+const APP_NAME = '안녕, 나야';
 function logoHTML() {
-  const W = 530, items = []; let x = 0;
-  for (const ch of '이름표 놀이') { if (ch === ' ') { x += 34; continue; } for (const d of LETTERS[ch]) { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix().translate(x + 8, 8)); items.push(['선', K, 15, p]); } x += 104 - (ch === '이' ? 6 : 0); }
-  return `<h1 class="logo"><img src="${Crayon.art('logo', W + 20, 118, items)}" alt="이름표 놀이"></h1>`;
+  const items = []; let x = 0;
+  for (const ch of APP_NAME) { const [w, ...ds] = LETTERS[ch]; for (const d of ds) { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix().translate(x + 8, 8)); items.push(['선', K, 15, p]); } x += w; }
+  return `<h1 class="logo"><img src="${Crayon.art('logo', x + 16, 118, items)}" alt="${APP_NAME}"></h1>`;
 }
 
 /* ---------- 색종이 친구들: 가위로 오린 몸에 크레용 얼굴 ---------- */
