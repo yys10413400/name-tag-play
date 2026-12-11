@@ -77,8 +77,8 @@ const PLACES = (() => {
     const { art, ground, spots } = places[kind];
     let names = ''; // 이름은 모두 그린 다음 맨 위에 올려요
     const kids = cast.filter(c => !only || c.p === only).sort((a, b) => spots[a.i][1] - spots[b.i][1]).map(({ p, i }) => {
-      const [x, y, pose, flip] = spots[i], known = named(p), fs = p.name.length > 4 ? 20 : 27, w = p.name.length * fs + 22;
-      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y})"><path d="M${-w / 2} 50L0 47L${w / 2} 50L${w / 2 - 2} 84L${-w / 2 + 3} 86Z" fill="#fff"/><text y="${fs > 20 ? 77 : 74}" font-size="${fs}">${esc(p.name)}</text></g>`;
+      const [x, y, pose, flip] = spots[i], known = named(p), fs = p.name.length > 4 ? 25 : 34, w = p.name.length * fs * .8 + 22;
+      if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y})"><path d="M${-w / 2} 50L0 47L${w / 2} 50L${w / 2 - 2} 84L${-w / 2 + 3} 86Z" fill="#fff"/><text y="${fs > 25 ? 79 : 76}" font-size="${fs}">${esc(p.name)}</text></g>`;
       return `<g class="kid${known ? ' known' : ''}" data-k="${esc(p.id)}" ${only || known ? '' : `role="button" tabindex="0" aria-label="${places[kind].name}에서 노는 친구 ${i + 1}"`} transform="translate(${x} ${y})"><g class="wob" style="animation-delay:${-(i % 5) * .23}s">
         <image href="${body(pose, MIX[(i * 3 + 1) % 8], i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${200 * S}" height="${220 * S}"${flip ? ' transform="scale(-1 1)"' : ''}/>
         <image href="${Crayon.cutout(p.draw)}" x="-56" y="-60" width="112" height="112"/></g>
