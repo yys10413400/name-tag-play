@@ -99,7 +99,7 @@ const PLACES = (() => {
     const { art, ground, spots } = places[kind];
     let names = ''; // 이름은 모두 그린 다음 맨 위에 올려요
     const kids = cast.filter(c => !only || only === 'all' || c.p === only).sort((a, b) => spots[a.i][1] - spots[b.i][1]).map(({ p, i }) => {
-      const [x, y0, pose, flip] = spots[i], y = Math.round(y0 * ky + 70 * (ky - z)), known = named(p), fs = p.name.length > 4 ? 21 : 27, w = p.name.length * fs * .8 + 16;
+      const [x, y0, pose, flip] = spots[i], y = Math.round(y0 * ky + 70 * (ky - z)), known = named(p), fs = p.name.length > 4 ? 21 : p.name.length > 3 ? 23 : 27, w = p.name.length * fs * .8 + 16;
       if (known) names += `<g class="kid" transform="translate(${Math.max(w / 2 + 4, Math.min(1296 - w / 2, x))} ${y}) scale(${z})"><path d="M${-w / 2} 57L0 55L${w / 2} 57L${w / 2 - 2} 84L${-w / 2 + 3} 85Z" fill="#fff"/><text y="${fs > 21 ? 79 : 77}" font-size="${fs}">${esc(p.name)}</text></g>`;
       return `<g class="kid${known ? ' known' : ''}" data-k="${esc(p.id)}" ${only || known ? '' : `role="button" tabindex="0" aria-label="${places[kind].name}에서 노는 친구 ${i + 1}"`} transform="translate(${x} ${y}) scale(${z})"><g class="wob" style="animation-delay:${-(i % 5) * .23}s">
         <image href="${body(pose, MIX[(i * 3 + 1) % 8], i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${200 * S}" height="${220 * S}"${flip ? ' transform="scale(-1 1)"' : ''}/>
@@ -116,11 +116,11 @@ const PLACES = (() => {
       return ps.map((p, i) => {
         const front = i % 2, dir = t ? -1 : 1, x = 650 - dir * (76 + 20 * k + i * gap), y = 440 * ky + (front ? 22 : -78) * k;
         const pose = won === null ? front ? 'pullF' : 'pullB' : won === t ? 'cheer' : won < 0 ? 'stand' : 'slide', lean = won === null ? LEAN : 0;
-        // 같은 줄에서는 몸을 모두 그린 다음 얼굴을 올려서, 옆 친구 팔이 얼굴을 가리지 않아요
+        // 몸을 모두 그린 다음 얼굴을 올려서, 어떤 손도 얼굴을 가리지 않아요
         const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(dir * k).toFixed(3)} ${k.toFixed(3)}) rotate(${-lean} 0 116)"><g class="heave${won === t ? ' hop' : ''}" style="--i:${i}">${inner}</g></g>`;
-        return { z: front * 2, html: g(`<image href="${body(pose, t ? '#FFFFFF' : B, i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${(won === null ? 240 : 200) * S}" height="${220 * S}"/>`), face: g(`<image href="${Crayon.cutout(p.draw)}" x="-62" y="-71" width="124" height="124" transform="scale(${dir} 1) rotate(${dir * lean * .6} 0 -9)"/>`) };
+        return { z: front, html: g(`<image href="${body(pose, t ? '#FFFFFF' : B, i % 4)}" x="${-100 * S}" y="${-70 * S}" width="${(won === null ? 240 : 200) * S}" height="${220 * S}"/>`), face: g(`<image href="${Crayon.cutout(p.draw)}" x="-62" y="-71" width="124" height="124" transform="scale(${dir} 1) rotate(${dir * lean * .6} 0 -9)"/>`) };
       });
-    }).flatMap(o => [o, { z: o.z + 1, html: o.face }]).sort((a, b) => a.z - b.z).map(o => o.html).join('');
+    }).flatMap(o => [o, { z: o.z + 2, html: o.face }]).sort((a, b) => a.z - b.z).map(o => o.html).join('');
     const rope = Crayon.art('긴줄', 1000, 26, [L('#C08A4B', 18, 'M-20 13L1020 13'), L('#7A4A2B', 5, Array.from({ length: 41 }, (_, i) => `M${i * 25 - 6} 20L${i * 25 + 6} 6`).join(''))], 2);
     const knot = Crayon.art('매듭', 60, 110, [P(R, 'M14 6L48 4L44 34L54 100L33 84L10 104L18 34Z'), L('#A82A17', 5, 'M17 34L45 32')], 2);
     return `<svg class="place" viewBox="0 0 1300 ${640 * ky}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="운동장에서 줄다리기하는 친구들"><rect x="-3000" y="${400 * ky}" width="7300" height="3000" fill="#EBCB96"/><image href="${Crayon.art('곳운동장', 1300, 672, field)}" width="1300" height="${672 * ky}" preserveAspectRatio="none"/>
